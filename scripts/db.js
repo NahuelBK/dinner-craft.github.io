@@ -6,29 +6,42 @@
 const DINNER_DB_NAME = 'DinnerCraftDB';
 const DINNER_DB_STORE = 'inventory';
 const DINNER_DB_SALES = 'sales';
-const DINNER_DB_VERSION = 2;
 const DINNER_DB_CHANNEL = 'dinnercraft-items';
 
 let dinnerDB = null;
 
+// Abre la base subiendo la versión sólo si falta algún almacén.
+// Así convive con clients.js, que también usa DinnerCraftDB y sube la versión.
 function abrirBaseDatosDinner() {
     if (dinnerDB) return Promise.resolve(dinnerDB);
     return new Promise((resolve, reject) => {
-        const peticion = indexedDB.open(DINNER_DB_NAME, DINNER_DB_VERSION);
-        peticion.onupgradeneeded = (evento) => {
-            const db = evento.target.result;
-            if (!db.objectStoreNames.contains(DINNER_DB_STORE)) {
-                db.createObjectStore(DINNER_DB_STORE, { keyPath: 'id', autoIncrement: true });
-            }
-            if (!db.objectStoreNames.contains(DINNER_DB_SALES)) {
-                db.createObjectStore(DINNER_DB_SALES, { keyPath: 'id', autoIncrement: true });
-            }
+        const solicitudVer = indexedDB.open(DINNER_DB_NAME);
+        solicitudVer.onerror = () => reject(solicitudVer.error);
+        solicitudVer.onsuccess = (evento) => {
+            const dbTemp = evento.target.result;
+            const versionActual = dbTemp.version;
+            dbTemp.close();
+
+            const necesitaUpgrade = !dbTemp.objectStoreNames.contains(DINNER_DB_STORE)
+                || !dbTemp.objectStoreNames.contains(DINNER_DB_SALES);
+            const nuevaVersion = necesitaUpgrade ? versionActual + 1 : versionActual;
+
+            const peticion = indexedDB.open(DINNER_DB_NAME, nuevaVersion);
+            peticion.onupgradeneeded = (e) => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains(DINNER_DB_STORE)) {
+                    db.createObjectStore(DINNER_DB_STORE, { keyPath: 'id', autoIncrement: true });
+                }
+                if (!db.objectStoreNames.contains(DINNER_DB_SALES)) {
+                    db.createObjectStore(DINNER_DB_SALES, { keyPath: 'id', autoIncrement: true });
+                }
+            };
+            peticion.onsuccess = (e) => {
+                dinnerDB = e.target.result;
+                resolve(dinnerDB);
+            };
+            peticion.onerror = () => reject(peticion.error);
         };
-        peticion.onsuccess = (evento) => {
-            dinnerDB = evento.target.result;
-            resolve(dinnerDB);
-        };
-        peticion.onerror = () => reject(peticion.error);
     });
 }
 
@@ -45,6 +58,11 @@ function normalizarItemDinner(item) {
     } else {
         copia.catalogado = !!copia.catalogado;
     }
+    copia.asociados = Array.isArray(copia.asociados)
+        ? copia.asociados
+            .filter(s => s && s.id !== undefined && Number(s.cantidad) > 0)
+            .map(s => ({ id: s.id, cantidad: Number(s.cantidad) }))
+        : [];
     return copia;
 }
 
