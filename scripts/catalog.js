@@ -22,8 +22,6 @@ function renderizarCatalogo(items = []) {
 
     const itemsCatalogo = items.filter(item => item.catalogado === true);
     const itemsOcultos = items.filter(item => item.catalogado !== true);
-    const nombrePorId = {};
-    items.forEach(item => { nombrePorId[item.id] = item.nombre; });
 
     let html = `
         <div style="max-width: 1100px; margin: 0 auto; padding: 24px;">
@@ -42,9 +40,6 @@ function renderizarCatalogo(items = []) {
             const precioMostrar = item.precio !== null && item.precio !== undefined && item.precio !== ''
                 ? `$${Number(item.precio).toFixed(2)}`
                 : 'Sin precio';
-            const descuentaNombres = (item.descuentaCon || [])
-                .map(id => nombrePorId[id])
-                .filter(Boolean);
 
             html += `
                 <div style="background: var(--color-card-bg); border: 1px solid var(--color-border); border-radius: 12px; padding: 24px; box-shadow: 0 6px 16px rgba(0,0,0,0.06); display: flex; flex-direction: column; justify-content: space-between;">
@@ -54,12 +49,8 @@ function renderizarCatalogo(items = []) {
                         </div>
                         <h4 style="margin: 0 0 10px 0; font-size: 1.1rem; color: var(--color-text); font-weight: 600;">${item.nombre}</h4>
                         <p style="margin: 6px 0; font-size: 0.9rem; color: var(--color-text); opacity: 0.85;">💰 Precio: ${precioMostrar}</p>
-                        ${descuentaNombres.length > 0
-                            ? `<p style="margin: 6px 0; font-size: 0.85rem; color: var(--color-primary);">🎁 Con cada venta descuenta también: ${descuentaNombres.join(', ')}</p>`
-                            : `<p style="margin: 6px 0; font-size: 0.85rem; color: var(--color-text); opacity: 0.6;">Sin descuentos asociados</p>`}
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px;">
-                        <button data-accion="descuentos" data-id="${item.id}" style="padding: 8px 12px; background: var(--color-primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: 600;">Descuentos</button>
                         <button data-accion="precio" data-id="${item.id}" style="padding: 8px 12px; background: var(--color-border); color: var(--color-text); border: none; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: 600;">Precio</button>
                         <button data-accion="quitar" data-id="${item.id}" style="padding: 8px 12px; background: transparent; color: #b91c1c; border: 1px solid #b91c1c; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: 600;">Quitar del catálogo</button>
                     </div>
@@ -94,8 +85,7 @@ function renderizarCatalogo(items = []) {
         if (!boton) return;
         const id = Number(boton.dataset.id);
         const accion = boton.dataset.accion;
-        if (accion === 'descuentos') abrirModalDescuentos(id);
-        else if (accion === 'precio') abrirModalPrecio(id);
+        if (accion === 'precio') abrirModalPrecio(id);
         else if (accion === 'quitar') quitarDelCatalogo(id);
         else if (accion === 'recatalogar') volverAlCatalogo(id);
     };
@@ -168,7 +158,6 @@ function abrirModalCrearItem() {
             precio: precioVal !== '' ? parseFloat(precioVal) : null,
             stock,
             catalogado: document.getElementById('popupItemCatalogado').checked,
-            descuentaCon: [],
             fechaCreacion: new Date().toISOString()
         }).then(cargarCatalogo);
         return true;
@@ -191,41 +180,6 @@ function abrirModalPrecio(id) {
     crearModalCatalogo('modal-editar-precio', 'Editar Precio', cuerpo, () => {
         const valor = document.getElementById('popupEditarPrecio').value.trim();
         item.precio = valor !== '' ? parseFloat(valor) : null;
-        dbGuardarItem(item).then(cargarCatalogo);
-        return true;
-    });
-}
-
-// ---------------------------------------------------------------------------
-// Descuentos por venta
-// ---------------------------------------------------------------------------
-function abrirModalDescuentos(id) {
-    const item = itemsCatalogoCache.find(i => i.id === id);
-    if (!item) return;
-    const otros = itemsCatalogoCache.filter(i => i.id !== id);
-
-    let cuerpo = `
-        <p style="margin: 0 0 6px 0; font-size: 0.9rem; color: var(--color-text);">Producto vendido: <strong>${item.nombre}</strong></p>
-        <p style="margin: 0 0 14px 0; font-size: 0.82rem; color: var(--color-text); opacity: 0.75;">Marcá qué otros ítems se descuentan del inventario con cada venta.</p>
-    `;
-    if (otros.length === 0) {
-        cuerpo += `<p style="font-style: italic; font-size: 0.85rem; color: var(--color-text); opacity: 0.7;">No hay otros ítems en la base de datos.</p>`;
-    } else {
-        cuerpo += `<div style="display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto;">`;
-        otros.forEach(otro => {
-            const marcado = (item.descuentaCon || []).includes(otro.id) ? 'checked' : '';
-            cuerpo += `
-                <label style="display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 6px; cursor: pointer; color: var(--color-text); font-size: 0.9rem;">
-                    <input type="checkbox" value="${otro.id}" ${marcado} style="width: 16px; height: 16px;">
-                    ${otro.nombre}
-                </label>
-            `;
-        });
-        cuerpo += `</div>`;
-    }
-
-    crearModalCatalogo('modal-descuentos', 'Descuentos con cada venta', cuerpo, (capa) => {
-        item.descuentaCon = Array.from(capa.querySelectorAll('input[type="checkbox"]:checked')).map(c => Number(c.value));
         dbGuardarItem(item).then(cargarCatalogo);
         return true;
     });

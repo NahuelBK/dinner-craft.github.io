@@ -65,11 +65,8 @@ function renderizarInventario(items = [], ventas = []) {
         html += `<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px;">`;
         ventasOrdenadas.forEach(venta => {
             const fecha = new Date(venta.fecha).toLocaleString();
-            const extras = (venta.descontados || []).length > 0
-                ? ` · descontó ${venta.descontados.map(d => `${d.nombre} x${d.cantidad}`).join(', ')}`
-                : '';
             html += `<li style="background: var(--color-card-bg); border: 1px solid var(--color-border); border-radius: 8px; padding: 10px 16px; font-size: 0.88rem; color: var(--color-text);">
-                [${fecha}] ${venta.nombre} · vendidos: ${venta.cantidad}${extras}
+                [${fecha}] ${venta.nombre} · vendidos: ${venta.cantidad}
             </li>`;
         });
         html += `</ul>`;
@@ -108,23 +105,11 @@ async function registrarVentaItem(itemId) {
     item.stock -= cantidad;
     await dbGuardarItem(item, false);
 
-    const descontados = [];
-    for (const idExtra of item.descuentaCon || []) {
-        const extra = itemsInventarioCache.find(i => i.id === idExtra);
-        if (!extra) continue;
-        const aDescontar = Math.min(extra.stock, cantidad);
-        if (aDescontar <= 0) continue;
-        extra.stock -= aDescontar;
-        await dbGuardarItem(extra, false);
-        descontados.push({ id: extra.id, nombre: extra.nombre, cantidad: aDescontar });
-    }
-
     await dbRegistrarVentaDinner({
         fecha: new Date().toISOString(),
         itemId: item.id,
         nombre: item.nombre,
-        cantidad,
-        descontados
+        cantidad
     });
 
     avisarCambioDinner();
@@ -194,7 +179,6 @@ function abrirModalNuevoItemInventario() {
             precio: null,
             stock: parseInt(document.getElementById('invNuevoStock').value, 10) || 0,
             catalogado: document.getElementById('invNuevoCatalogado').checked,
-            descuentaCon: [],
             fechaCreacion: new Date().toISOString()
         }).then(() => {
             capa.remove();

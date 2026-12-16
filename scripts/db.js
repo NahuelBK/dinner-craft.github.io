@@ -45,7 +45,6 @@ function normalizarItemDinner(item) {
     } else {
         copia.catalogado = !!copia.catalogado;
     }
-    if (!Array.isArray(copia.descuentaCon)) copia.descuentaCon = [];
     return copia;
 }
 
@@ -141,7 +140,6 @@ async function sembrarDatosInicialesDinner() {
                 precio: itemCatalogo.price !== undefined ? itemCatalogo.price : null,
                 stock: itemInventario.stock !== undefined ? itemInventario.stock : (itemCatalogo.stock || 0),
                 catalogado: itemCatalogo.catalogado !== false,
-                descuentaCon: [],
                 fechaCreacion: new Date().toISOString()
             }, false);
         }
