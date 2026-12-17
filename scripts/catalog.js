@@ -5,7 +5,7 @@
 // ============================================================================
 
 document.addEventListener('DOMContentLoaded', () => {
-    sembrarDatosInicialesDinner().then(cargarCatalogo);
+    cargarCatalogo();
     escucharCambiosDinner(() => cargarCatalogo());
 });
 
@@ -179,7 +179,7 @@ function abrirModalCrearItem() {
     const modal = crearModalCatalogo('modal-item-custom', 'Crear Nuevo Producto', cuerpo, () => {
         const nombre = document.getElementById('popupItemNombre').value.trim();
         if (!nombre) {
-            alert('Por favor, ingresa al menos el nombre del producto.');
+            mostrarAviso('Por favor, ingresa al menos el nombre del producto.');
             return false;
         }
         const precioVal = document.getElementById('popupItemPrecio').value.trim();
@@ -221,7 +221,7 @@ function abrirModalEditar(id) {
     crearModalCatalogo('modal-editar-item', 'Editar Producto', cuerpo, () => {
         const nombre = document.getElementById('popupEditarNombre').value.trim();
         if (!nombre) {
-            alert('El nombre no puede quedar vacío.');
+            mostrarAviso('El nombre no puede quedar vacío.');
             return false;
         }
         const precioVal = document.getElementById('popupEditarPrecio').value.trim();

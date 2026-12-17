@@ -13,7 +13,6 @@ let itemsInventarioCache = [];
 
 async function iniciarInventario() {
     try {
-        await sembrarDatosInicialesDinner();
         await cargarInventario();
     } catch (error) {
         console.error('Inventario: fallo al cargar datos:', error);
@@ -149,8 +148,9 @@ function renderizarInventario(items = [], ventas = []) {
 async function reponerStock(itemId) {
     const item = itemsInventarioCache.find(i => i.id === itemId);
     if (!item) return;
-    const cantidad = parseInt(prompt(`¿Cuántas unidades de "${item.nombre}" ingresan al stock?`), 10);
-    if (isNaN(cantidad) || cantidad <= 0) return alert('Cantidad inválida.');
+    const cantidad = await pedirCantidad(`¿Cuántas unidades de "${item.nombre}" ingresan al stock?`);
+    if (cantidad === null) return;
+    if (isNaN(cantidad) || cantidad <= 0) return mostrarAviso('Cantidad inválida.');
     item.stock += cantidad;
     await dbGuardarItem(item);
     cargarInventario();
@@ -159,7 +159,8 @@ async function reponerStock(itemId) {
 async function eliminarItemInventario(itemId) {
     const item = itemsInventarioCache.find(i => i.id === itemId);
     if (!item) return;
-    if (!confirm(`¿Eliminar "${item.nombre}" definitivamente? Esta acción no se puede deshacer y desaparece también del catálogo.`)) return;
+    const seguro = await confirmarAccion(`¿Eliminar "${item.nombre}" definitivamente? Esta acción no se puede deshacer y desaparece también del catálogo.`, 'Eliminar ítem');
+    if (!seguro) return;
     await dbEliminarItem(itemId);
     cargarInventario();
 }
@@ -202,7 +203,7 @@ function abrirModalNuevoItemInventario() {
     capa.onclick = (evento) => { if (evento.target === capa) capa.remove(); };
     document.getElementById('invNuevoGuardar').onclick = () => {
         const nombre = document.getElementById('invNuevoNombre').value.trim();
-        if (!nombre) return alert('Ingresá al menos el nombre del ítem.');
+        if (!nombre) return mostrarAviso('Ingresá al menos el nombre del ítem.');
         dbGuardarItem({
             nombre,
             precio: null,

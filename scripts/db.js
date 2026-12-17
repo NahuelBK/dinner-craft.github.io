@@ -142,27 +142,79 @@ function escucharCambiosDinner(callback) {
     }
 }
 
-// Si la base está vacía, carga los ítems de ejemplo de data/*.json
-async function sembrarDatosInicialesDinner() {
-    const items = await dbObtenerItems();
-    if (items.length > 0) return;
-    try {
-        const respuestas = await Promise.all([fetch('data/catalog.json'), fetch('data/inventory.json')]);
-        const catalogo = (await respuestas[0].json()).items || [];
-        const inventario = (await respuestas[1].json()).items || [];
-        for (const itemCatalogo of catalogo) {
-            const itemInventario = inventario.find(i => i.id === itemCatalogo.id) || {};
-            await dbGuardarItem({
-                id: itemCatalogo.id,
-                nombre: itemCatalogo.name,
-                precio: itemCatalogo.price !== undefined ? itemCatalogo.price : null,
-                stock: itemInventario.stock !== undefined ? itemInventario.stock : (itemCatalogo.stock || 0),
-                catalogado: itemCatalogo.catalogado !== false,
-                fechaCreacion: new Date().toISOString()
-            }, false);
-        }
-        avisarCambioDinner();
-    } catch (e) {
-        console.warn('No se pudieron sembrar los datos iniciales:', e);
-    }
+// ---------------------------------------------------------------------------
+// Avisos y confirmaciones con la estética de la app (sin popups del navegador)
+// ---------------------------------------------------------------------------
+function crearCapaModalDinner(id) {
+    const existente = document.getElementById(id);
+    if (existente) existente.remove();
+    const capa = document.createElement('div');
+    capa.id = id;
+    capa.style.cssText = "position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 3000; padding: 20px;";
+    document.body.appendChild(capa);
+    return capa;
+}
+
+function mostrarAviso(mensaje, titulo) {
+    return new Promise((resolve) => {
+        const capa = crearCapaModalDinner('modal-aviso-dinner');
+        capa.innerHTML = `
+            <div style="background: var(--color-card-bg, #fff); color: var(--color-text, #333); padding: 28px; border-radius: 12px; width: 420px; max-width: 100%; max-height: 85vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.2); border: 1px solid var(--color-border, #ccc);">
+                <h3 style="margin-top: 0; margin-bottom: 14px; font-size: 1.15rem; color: var(--color-text);">${titulo || 'Aviso'}</h3>
+                <p style="margin: 0 0 20px 0; white-space: pre-line; line-height: 1.45; font-size: 0.95rem;">${mensaje}</p>
+                <div style="display: flex; justify-content: flex-end;">
+                    <button type="button" data-aviso="ok" style="padding: 10px 18px; background: var(--color-primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">Aceptar</button>
+                </div>
+            </div>
+        `;
+        const cerrar = () => { capa.remove(); resolve(); };
+        capa.querySelector('[data-aviso="ok"]').onclick = cerrar;
+        capa.onclick = (e) => { if (e.target === capa) cerrar(); };
+    });
+}
+
+function confirmarAccion(mensaje, titulo) {
+    return new Promise((resolve) => {
+        const capa = crearCapaModalDinner('modal-confirmar-dinner');
+        capa.innerHTML = `
+            <div style="background: var(--color-card-bg, #fff); color: var(--color-text, #333); padding: 28px; border-radius: 12px; width: 420px; max-width: 100%; max-height: 85vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.2); border: 1px solid var(--color-border, #ccc);">
+                <h3 style="margin-top: 0; margin-bottom: 14px; font-size: 1.15rem; color: var(--color-text);">${titulo || 'Confirmar'}</h3>
+                <p style="margin: 0 0 20px 0; white-space: pre-line; line-height: 1.45; font-size: 0.95rem;">${mensaje}</p>
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="button" data-confirmar="no" style="padding: 10px 18px; background: #e5e7eb; color: #333; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;">Cancelar</button>
+                    <button type="button" data-confirmar="si" style="padding: 10px 18px; background: var(--color-primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">Aceptar</button>
+                </div>
+            </div>
+        `;
+        const cerrar = (valor) => { capa.remove(); resolve(valor); };
+        capa.querySelector('[data-confirmar="si"]').onclick = () => cerrar(true);
+        capa.querySelector('[data-confirmar="no"]').onclick = () => cerrar(false);
+        capa.onclick = (e) => { if (e.target === capa) cerrar(false); };
+    });
+}
+
+function pedirCantidad(mensaje, valorInicial) {
+    return new Promise((resolve) => {
+        const capa = crearCapaModalDinner('modal-cantidad-dinner');
+        capa.innerHTML = `
+            <div style="background: var(--color-card-bg, #fff); color: var(--color-text, #333); padding: 28px; border-radius: 12px; width: 380px; max-width: 100%; box-shadow: 0 10px 30px rgba(0,0,0,0.2); border: 1px solid var(--color-border, #ccc);">
+                <h3 style="margin-top: 0; margin-bottom: 14px; font-size: 1.15rem; color: var(--color-text);">Cantidad</h3>
+                <p style="margin: 0 0 12px 0; line-height: 1.45; font-size: 0.95rem;">${mensaje}</p>
+                <input type="number" min="1" data-cantidad-input value="${valorInicial || 1}" style="width: 100%; padding: 10px; border: 1px solid var(--color-border); border-radius: 6px; background: #fff; color: #333; margin-bottom: 20px;">
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="button" data-cantidad="no" style="padding: 10px 18px; background: #e5e7eb; color: #333; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;">Cancelar</button>
+                    <button type="button" data-cantidad="si" style="padding: 10px 18px; background: var(--color-primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">Aceptar</button>
+                </div>
+            </div>
+        `;
+        const input = capa.querySelector('[data-cantidad-input]');
+        const cerrar = (valor) => { capa.remove(); resolve(valor); };
+        const aceptar = () => cerrar(parseInt(input.value, 10));
+        capa.querySelector('[data-cantidad="si"]').onclick = aceptar;
+        capa.querySelector('[data-cantidad="no"]').onclick = () => cerrar(null);
+        input.onkeydown = (e) => { if (e.key === 'Enter') aceptar(); };
+        capa.onclick = (e) => { if (e.target === capa) cerrar(null); };
+        input.focus();
+        input.select();
+    });
 }
