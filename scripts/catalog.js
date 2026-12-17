@@ -21,7 +21,6 @@ function renderizarCatalogo(items = []) {
     if (!contenedorContenido) return;
 
     const itemsCatalogo = items.filter(item => item.catalogado === true);
-    const itemsOcultos = items.filter(item => item.catalogado !== true);
     const nombrePorId = {};
     items.forEach(item => { nombrePorId[item.id] = item.nombre; });
 
@@ -49,8 +48,10 @@ function renderizarCatalogo(items = []) {
             html += `
                 <div style="background: var(--color-card-bg); border: 1px solid var(--color-border); border-radius: 12px; padding: 24px; box-shadow: 0 6px 16px rgba(0,0,0,0.06); display: flex; flex-direction: column; justify-content: space-between;">
                     <div>
-                        <div style="width: 56px; height: 56px; border-radius: 50%; background: var(--color-primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; font-weight: bold; margin-bottom: 16px;">
-                            ${item.nombre ? item.nombre.charAt(0).toUpperCase() : 'P'}
+                        <div style="width: 56px; height: 56px; border-radius: 50%; background: var(--color-primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; font-weight: bold; margin-bottom: 16px; overflow: hidden;">
+                            ${item.imagen
+                                ? `<img src="${item.imagen}" alt="${item.nombre}" style="width: 100%; height: 100%; object-fit: cover;">`
+                                : (item.nombre ? item.nombre.charAt(0).toUpperCase() : 'P')}
                         </div>
                         <h4 style="margin: 0 0 10px 0; font-size: 1.1rem; color: var(--color-text); font-weight: 600;">${item.nombre}</h4>
                         <p style="margin: 6px 0; font-size: 0.9rem; color: var(--color-text); opacity: 0.85;">💰 Precio: ${precioMostrar}</p>
@@ -58,27 +59,13 @@ function renderizarCatalogo(items = []) {
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px;">
                         <button data-accion="asociados" data-id="${item.id}" style="padding: 8px 12px; background: var(--color-primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: 600;">Asociados</button>
-                        <button data-accion="precio" data-id="${item.id}" style="padding: 8px 12px; background: var(--color-border); color: var(--color-text); border: none; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: 600;">Precio</button>
+                        <button data-accion="editar" data-id="${item.id}" style="padding: 8px 12px; background: var(--color-border); color: var(--color-text); border: none; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: 600;">Editar</button>
                         <button data-accion="quitar" data-id="${item.id}" style="padding: 8px 12px; background: transparent; color: #b91c1c; border: 1px solid #b91c1c; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: 600;">Quitar del catálogo</button>
                     </div>
                 </div>
             `;
         });
         html += `</div>`;
-    }
-
-    if (itemsOcultos.length > 0) {
-        html += `
-            <h3 style="margin: 32px 0 14px 0; font-size: 1rem; color: var(--color-text); opacity: 0.85;">Fuera del catálogo (siguen en Inventario)</h3>
-            <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px;">
-                ${itemsOcultos.map(item => `
-                    <li style="display: flex; justify-content: space-between; align-items: center; background: var(--color-card-bg); border: 1px dashed var(--color-border); border-radius: 8px; padding: 10px 16px;">
-                        <span style="color: var(--color-text); font-size: 0.92rem;">${item.nombre}</span>
-                        <button data-accion="recatalogar" data-id="${item.id}" style="padding: 6px 12px; background: var(--color-primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: 600;">Volver a catálogo</button>
-                    </li>
-                `).join('')}
-            </ul>
-        `;
     }
 
     html += `</div>`;
@@ -93,9 +80,8 @@ function renderizarCatalogo(items = []) {
         const id = Number(boton.dataset.id);
         const accion = boton.dataset.accion;
         if (accion === 'asociados') abrirModalAsociados(id);
-        else if (accion === 'precio') abrirModalPrecio(id);
+        else if (accion === 'editar') abrirModalEditar(id);
         else if (accion === 'quitar') quitarDelCatalogo(id);
-        else if (accion === 'recatalogar') volverAlCatalogo(id);
     };
 }
 
@@ -213,19 +199,36 @@ function abrirModalCrearItem() {
 }
 
 // ---------------------------------------------------------------------------
-// Precio
+// Editar producto
 // ---------------------------------------------------------------------------
-function abrirModalPrecio(id) {
+function abrirModalEditar(id) {
     const item = itemsCatalogoCache.find(i => i.id === id);
     if (!item) return;
     const cuerpo = `
-        <p style="margin: 0 0 14px 0; font-size: 0.9rem; color: var(--color-text);">Producto: <strong>${item.nombre}</strong></p>
-        <label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Precio ($):</label>
-        <input type="number" id="popupEditarPrecio" step="0.01" value="${item.precio !== null && item.precio !== undefined ? item.precio : ''}" style="${ESTILO_INPUT_MODAL}">
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Nombre:</label>
+            <input type="text" id="popupEditarNombre" value="${item.nombre || ''}" style="${ESTILO_INPUT_MODAL}">
+        </div>
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Precio ($):</label>
+            <input type="number" id="popupEditarPrecio" step="0.01" value="${item.precio !== null && item.precio !== undefined ? item.precio : ''}" style="${ESTILO_INPUT_MODAL}">
+        </div>
+        <div style="margin-bottom: 8px;">
+            <label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Imagen (URL, opcional):</label>
+            <input type="text" id="popupEditarImagen" placeholder="https://..." value="${item.imagen || ''}" style="${ESTILO_INPUT_MODAL}">
+        </div>
     `;
-    crearModalCatalogo('modal-editar-precio', 'Editar Precio', cuerpo, () => {
-        const valor = document.getElementById('popupEditarPrecio').value.trim();
-        item.precio = valor !== '' ? parseFloat(valor) : null;
+    crearModalCatalogo('modal-editar-item', 'Editar Producto', cuerpo, () => {
+        const nombre = document.getElementById('popupEditarNombre').value.trim();
+        if (!nombre) {
+            alert('El nombre no puede quedar vacío.');
+            return false;
+        }
+        const precioVal = document.getElementById('popupEditarPrecio').value.trim();
+        const imagenVal = document.getElementById('popupEditarImagen').value.trim();
+        item.nombre = nombre;
+        item.precio = precioVal !== '' ? parseFloat(precioVal) : null;
+        item.imagen = imagenVal !== '' ? imagenVal : null;
         dbGuardarItem(item).then(cargarCatalogo);
         return true;
     });
@@ -257,12 +260,5 @@ function quitarDelCatalogo(id) {
     const item = itemsCatalogoCache.find(i => i.id === id);
     if (!item) return;
     item.catalogado = false;
-    dbGuardarItem(item).then(cargarCatalogo);
-}
-
-function volverAlCatalogo(id) {
-    const item = itemsCatalogoCache.find(i => i.id === id);
-    if (!item) return;
-    item.catalogado = true;
     dbGuardarItem(item).then(cargarCatalogo);
 }

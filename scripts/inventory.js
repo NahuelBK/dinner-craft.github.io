@@ -96,8 +96,7 @@ function renderizarInventario(items = [], ventas = []) {
                     </div>
 
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                        <button data-accion="vender" data-id="${item.id}" style="flex: 1; padding: 10px; background: var(--color-primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600;">Registrar Venta</button>
-                        <button data-accion="reponer" data-id="${item.id}" style="padding: 10px 12px; background: #e0f2fe; color: #0284c7; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600;" title="Reponer stock">+ Reponer</button>
+                        <button data-accion="reponer" data-id="${item.id}" style="flex: 1; padding: 10px; background: #e0f2fe; color: #0284c7; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600;">+ Reponer</button>
                         <button data-accion="eliminar" data-id="${item.id}" style="padding: 10px 12px; background: #fee2e2; color: #dc2626; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem;" title="Eliminar">🗑️</button>
                     </div>
                 </div>
@@ -139,8 +138,7 @@ function renderizarInventario(items = [], ventas = []) {
         if (!boton) return;
         const id = Number(boton.dataset.id);
         const accion = boton.dataset.accion;
-        if (accion === 'vender') registrarVentaItem(id);
-        else if (accion === 'reponer') reponerStock(id);
+        if (accion === 'reponer') reponerStock(id);
         else if (accion === 'eliminar') eliminarItemInventario(id);
     };
 }
@@ -148,53 +146,6 @@ function renderizarInventario(items = [], ventas = []) {
 // ---------------------------------------------------------------------------
 // Acciones de stock
 // ---------------------------------------------------------------------------
-async function registrarVentaItem(itemId) {
-    const item = itemsInventarioCache.find(i => i.id === itemId);
-    if (!item) return alert('Ítem no encontrado en inventario.');
-
-    const cantidad = parseInt(prompt(`¿Cuántas unidades de "${item.nombre}" se venden?`), 10);
-    if (isNaN(cantidad) || cantidad <= 0) return alert('Cantidad inválida.');
-    if (item.stock < cantidad) return alert('Error: Stock insuficiente.');
-
-    if (!confirm('¿Está seguro de que desea registrar esta venta?')) return;
-
-    item.stock -= cantidad;
-    await dbGuardarItem(item, false);
-
-    // Productos asociados que se van con la venta: cantidad asociada × unidades vendidas.
-    const asociadosVendidos = [];
-    for (const sub of item.asociados || []) {
-        const extra = itemsInventarioCache.find(i => i.id === sub.id);
-        if (!extra) continue;
-        const necesario = sub.cantidad * cantidad;
-        const consumir = Math.min(extra.stock, necesario);
-        const faltante = necesario - consumir;
-        if (consumir > 0) {
-            extra.stock -= consumir;
-            await dbGuardarItem(extra, false);
-        }
-        asociadosVendidos.push({ id: extra.id, nombre: extra.nombre, cantidad: consumir, faltante });
-    }
-
-    await dbRegistrarVentaDinner({
-        fecha: new Date().toISOString(),
-        itemId: item.id,
-        nombre: item.nombre,
-        cantidad,
-        asociados: asociadosVendidos
-    });
-
-    avisarCambioDinner();
-
-    const faltantes = asociadosVendidos.filter(s => s.faltante > 0);
-    if (faltantes.length > 0) {
-        alert(`Venta registrada con faltantes:\n${faltantes.map(s => `- ${s.nombre}: faltaron ${s.faltante}`).join('\n')}\nReponé esos productos.`);
-    } else {
-        alert(`Venta registrada. Stock restante de "${item.nombre}": ${item.stock}`);
-    }
-    cargarInventario();
-}
-
 async function reponerStock(itemId) {
     const item = itemsInventarioCache.find(i => i.id === itemId);
     if (!item) return;
