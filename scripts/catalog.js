@@ -28,6 +28,19 @@ function inyectarEstilosTooltipCatalogo() {
     document.head.appendChild(estilo);
 }
 
+// Ingredientes efectivos de un ítem (su padre + sus asociados), en texto corto.
+function textoIngredientes(item, items) {
+    const padre = item.padreId ? items.find(i => i.id === item.padreId) : null;
+    return [
+        ...(padre ? [padre.nombre] : []),
+        ...(item.asociados || []).map(s => {
+            const asociado = items.find(i => i.id === s.id);
+            if (!asociado) return '?';
+            return asociado.modoStock === 'fluctuante' ? asociado.nombre : `${asociado.nombre} ×${s.cantidad}`;
+        })
+    ].join(', ');
+}
+
 let itemsCatalogoCache = [];
 
 async function cargarCatalogo() {
@@ -57,20 +70,27 @@ function renderizarCatalogo(items = []) {
     } else {
         html += `<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px;">`;
         itemsCatalogo.forEach(item => {
-            const precioPropio = item.precio !== null && item.precio !== undefined && item.precio !== '';
             const precioCalculado = precioEfectivoDinner(item, items);
             const padre = item.padreId ? items.find(i => i.id === item.padreId) : null;
             const precioMostrar = precioCalculado !== null
-                ? `$${Number(precioCalculado).toFixed(2)}${!precioPropio && padre ? ` (heredado de ${padre.nombre})` : ''}`
+                ? `$${Number(precioCalculado).toFixed(2)}`
                 : 'Sin precio';
-            const asociadosTexto = [
-                ...(padre ? [padre.nombre] : []),
+
+            // Sólo el padre es hovereable: muestra sus ingredientes.
+            // El resto son ingredientes individuales y van como texto.
+            const entradasAsociados = [
+                ...(padre ? [{ visible: padre.nombre, detalle: textoIngredientes(padre, items) }] : []),
                 ...(item.asociados || []).map(s => {
                     const asociado = items.find(i => i.id === s.id);
-                    if (asociado && asociado.modoStock === 'fluctuante') return asociado.nombre || nombrePorId[s.id];
-                    return `${nombrePorId[s.id] || '?'} ×${s.cantidad}`;
+                    if (!asociado) return { visible: '?', detalle: '' };
+                    const visible = asociado.modoStock === 'fluctuante' ? asociado.nombre : `${asociado.nombre} ×${s.cantidad}`;
+                    return { visible, detalle: '' };
                 })
-            ].join(', ');
+            ];
+            const asociadosHtml = entradasAsociados.map(e => e.detalle
+                ? `<span class="nombre-tooltip">${e.visible}<span class="globo-tooltip">${e.detalle}</span></span>`
+                : e.visible).join(', ');
+            const asociadosTexto = entradasAsociados.map(e => e.visible).join(', ');
 
             html += `
                 <div style="background: var(--color-card-bg); border: 1px solid var(--color-border); border-radius: 12px; padding: 24px; box-shadow: 0 6px 16px rgba(0,0,0,0.06); display: flex; flex-direction: column; justify-content: space-between;">
@@ -80,12 +100,9 @@ function renderizarCatalogo(items = []) {
                                 ? `<img src="${item.imagen}" alt="${item.nombre}" style="width: 100%; height: 100%; object-fit: cover;">`
                                 : (item.nombre ? item.nombre.charAt(0).toUpperCase() : 'P')}
                         </div>
-                        <div class="nombre-tooltip" style="margin: 0 0 10px 0;">
-                            <h4 style="margin: 0; font-size: 1.1rem; color: var(--color-text); font-weight: 600;">${item.nombre}</h4>
-                            ${asociadosTexto ? `<div class="globo-tooltip">${asociadosTexto}</div>` : ''}
-                        </div>
+                        <h4 style="margin: 0 0 10px 0; font-size: 1.1rem; color: var(--color-text); font-weight: 600;">${item.nombre}</h4>
                         <p style="margin: 6px 0; font-size: 0.9rem; color: var(--color-text); opacity: 0.85;">💰 Precio: ${precioMostrar}</p>
-                        <p style="margin: 6px 0; font-size: 0.85rem; ${asociadosTexto ? 'color: var(--color-primary);' : 'color: var(--color-text); opacity: 0.6;'}">🧩 Asociados: ${asociadosTexto || 'ninguno'}</p>
+                        <p style="margin: 6px 0; font-size: 0.85rem; ${asociadosTexto ? 'color: var(--color-primary);' : 'color: var(--color-text); opacity: 0.6;'}">🧩 Asociados: ${asociadosHtml || 'ninguno'}</p>
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px;">
                         <button data-accion="asociados" data-id="${item.id}" style="padding: 8px 12px; background: var(--color-primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: 600;">Asociados</button>
