@@ -44,13 +44,14 @@ function renderizarCatalogo(items = []) {
             const precioMostrar = precioCalculado !== null
                 ? `$${Number(precioCalculado).toFixed(2)}${!precioPropio && padre ? ` (heredado de ${padre.nombre})` : ''}`
                 : 'Sin precio';
-            const asociadosTexto = (item.asociados || [])
-                .map(s => {
+            const asociadosTexto = [
+                ...(padre ? [padre.nombre] : []),
+                ...(item.asociados || []).map(s => {
                     const asociado = items.find(i => i.id === s.id);
                     if (asociado && asociado.modoStock === 'fluctuante') return asociado.nombre || nombrePorId[s.id];
                     return `${nombrePorId[s.id] || '?'} ×${s.cantidad}`;
                 })
-                .join(', ');
+            ].join(', ');
 
             html += `
                 <div style="background: var(--color-card-bg); border: 1px solid var(--color-border); border-radius: 12px; padding: 24px; box-shadow: 0 6px 16px rgba(0,0,0,0.06); display: flex; flex-direction: column; justify-content: space-between;">
@@ -267,9 +268,11 @@ function abrirModalEditar(id) {
 function abrirModalAsociados(id) {
     const item = itemsCatalogoCache.find(i => i.id === id);
     if (!item) return;
-    const otros = itemsCatalogoCache.filter(i => i.id !== id);
+    const padre = item.padreId ? itemsCatalogoCache.find(i => i.id === item.padreId) : null;
+    const otros = itemsCatalogoCache.filter(i => i.id !== id && (!padre || i.id !== padre.id));
     const cuerpo = `
         <p style="margin: 0 0 6px 0; font-size: 0.9rem; color: var(--color-text);">Producto: <strong>${item.nombre}</strong></p>
+        ${padre ? `<p style="margin: 0 0 8px 0; font-size: 0.82rem; color: var(--color-text); opacity: 0.8;">🧩 ${padre.nombre} <em>(padre, siempre incluido)</em></p>` : ''}
         <p style="margin: 0 0 14px 0; font-size: 0.82rem; color: var(--color-text); opacity: 0.75;">Marcá qué productos del inventario se van con cada venta y cuántos por unidad vendida.</p>
         ${construirSelectorAsociados(otros, item.asociados)}
     `;
