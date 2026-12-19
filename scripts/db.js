@@ -65,7 +65,7 @@ function normalizarItemDinner(item) {
     }
     copia.asociados = Array.isArray(copia.asociados)
         ? copia.asociados
-            .filter(s => s && s.id !== undefined && Number(s.cantidad) > 0)
+            .filter(s => s && s.id !== undefined && Number(s.cantidad) >= 0)
             .map(s => ({ id: s.id, cantidad: Number(s.cantidad) }))
         : [];
     copia.padreId = (copia.padreId !== undefined && copia.padreId !== null && copia.padreId !== '')
@@ -143,6 +143,29 @@ function precioEfectivoDinner(item, items) {
         actual = (items || []).find(i => i.id === actual.padreId);
     }
     return null;
+}
+
+// Ingredientes de toda la cadena de padres: asociados propios + de cada ancestro.
+// Cantidad 0 = sólo marca el ingrediente, no se descuenta.
+function ingredientesDeCadena(item, items) {
+    const mapa = {};
+    let actual = item;
+    const visitados = new Set();
+    while (actual && !visitados.has(actual.id)) {
+        visitados.add(actual.id);
+        for (const sub of actual.asociados || []) {
+            mapa[sub.id] = (mapa[sub.id] || 0) + Number(sub.cantidad || 0);
+        }
+        actual = actual.padreId ? (items || []).find(i => i.id === actual.padreId) : null;
+    }
+    return Object.entries(mapa).map(([id, cantidad]) => ({ id: Number(id), cantidad }));
+}
+
+// Compuesto = tiene ingredientes en su cadena o es padre de alguien.
+// Un compuesto no controla ni descuenta su propio stock.
+function esItemCompuesto(item, items) {
+    if (ingredientesDeCadena(item, items).length > 0) return true;
+    return (items || []).some(i => i.padreId === item.id);
 }
 
 function avisarCambioDinner() {
