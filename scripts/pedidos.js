@@ -118,6 +118,9 @@ function renderizarPedidos() {
     const nombreNegocio = (typeof config !== 'undefined' && config.nombreNegocio) ? config.nombreNegocio : 'Dinner Craft';
     const logoNegocio = (typeof config !== 'undefined' && config.urlLogo) ? config.urlLogo : null;
     const inicialNegocio = nombreNegocio.charAt(0).toUpperCase();
+    const numeroPedidoTicket = ticketActual ? ticketActual.numeroPedido : null;
+    const textoFechaTicket = formatearFechaTicket(fechaTicket);
+    const textoEncabezadoTicket = numeroPedidoTicket ? `#${numeroPedidoTicket} - ${textoFechaTicket}` : textoFechaTicket;
     const clienteTicket = ticketActual
         ? ticketActual.cliente
         : (clientesPedidos.find(c => c.id === clienteSeleccionadoId) || null);
@@ -169,6 +172,9 @@ function renderizarPedidos() {
                             ` : `
                                 <button data-accion="guardar-cliente-temporal" id="btn-guardar-cliente-temporal" style="display: ${(clienteTemporalNombre.trim() || clienteTemporalNumero.trim()) ? 'inline-block' : 'none'}; padding: 8px 10px; background: var(--color-primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.78rem; font-weight: 600;">Guardar cliente</button>
                             `}
+                            <div style="margin: 10px 0 6px 0;">
+                                <button data-accion="mitad-mitad" style="width: 100%; padding: 9px 10px; background: var(--color-border); color: var(--color-text); border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600;">Mitad y mitad</button>
+                            </div>
                         ` : ''}
                     <div id="ticket-imprimible" style="background: #ffffff; color: #000000; border-radius: 4px; padding: 10px 8px; box-shadow: 0 6px 16px rgba(0,0,0,0.25); width: 58mm; max-width: 100%; margin: 0 auto; font-family: Arial, Helvetica, sans-serif; font-size: 11px;">
                         <div style="text-align: center; margin-bottom: 6px;">
@@ -177,7 +183,7 @@ function renderizarPedidos() {
                                 : `<div style="width: 50px; height: 50px; margin: 0 auto 4px auto; background: #111111; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 700; border-radius: 4px;">${inicialNegocio}</div>`}
                             <div style="font-weight: 700; font-size: 17px;">${nombreNegocio}</div>
                         </div>
-                        <div style="text-align: center; font-size: 10px;">${formatearFechaTicket(fechaTicket)}</div>
+                        <div style="text-align: center; font-size: 10px;">${textoEncabezadoTicket}</div>
                         ${clienteTicket ? `<div style="text-align: center; font-size: 10px; margin-top: 2px;">Cliente: ${clienteTicket.nombre}</div>` : ''}
                         <div id="linea-direccion-ticket" style="text-align: center; font-size: 10px;">${direccionTicket}</div>
                         <div style="border-top: 1px dashed #000; margin: 7px 0;"></div>
@@ -217,15 +223,20 @@ function renderizarPedidos() {
         const boton = evento.target.closest('button[data-accion]');
         if (!boton) return;
         const accion = boton.dataset.accion;
-        const id = Number(boton.dataset.id);
-        if (accion === 'agregar') agregarAlCarrito(id);
-        else if (accion === 'sacar') { carrito = carrito.filter(l => l.id !== id); renderizarPedidos(); }
+        const idDato = boton.dataset.id;
+        const idNumerico = Number(idDato);
+        if (accion === 'agregar') agregarAlCarrito(idNumerico);
+        else if (accion === 'sacar') {
+            carrito = carrito.filter(l => String(l.id) !== String(idDato));
+            renderizarPedidos();
+        }
         else if (accion === 'cobrar') cobrarPedido();
         else if (accion === 'vaciar') { carrito = []; renderizarPedidos(); }
         else if (accion === 'imprimir') window.print();
         else if (accion === 'nuevo') { ticketActual = null; renderizarPedidos(); }
         else if (accion === 'guardar-ocasional') guardarDireccionTemporal();
         else if (accion === 'guardar-cliente-temporal') guardarClienteTemporal();
+        else if (accion === 'mitad-mitad') abrirModalMitadMitad();
     };
 
     contenido.oncontextmenu = (evento) => {
@@ -318,6 +329,76 @@ async function guardarClienteTemporal() {
     await cargarDatosPedidos();
 }
 
+function abrirModalMitadMitad() {
+    const opciones = todosItemsPedidos
+        .filter(i => i.catalogado === true && precioEfectivoDinner(i, todosItemsPedidos) !== null)
+        .sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
+
+    if (opciones.length < 2) {
+        return mostrarAviso('Necesitás al menos dos productos con precio en el catálogo para armar una mitad y mitad.');
+    }
+
+    const opcionesHtml = opciones.map(i => {
+        const precio = formatearMoneda(precioEfectivoDinner(i, todosItemsPedidos));
+        return `<option value="${i.id}">${i.nombre} (${precio})</option>`;
+    }).join('');
+
+    const capa = crearCapaModalDinner('modal-mitad-dinner');
+    capa.innerHTML = `
+        <div style="background: var(--color-card-bg, #fff); color: var(--color-text, #333); padding: 28px; border-radius: 12px; width: 440px; max-width: 100%; max-height: 85vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.2); border: 1px solid var(--color-border, #ccc);">
+            <h3 style="margin-top: 0; margin-bottom: 14px; font-size: 1.15rem; color: var(--color-text);">Mitad y mitad</h3>
+            <p style="margin: 0 0 14px 0; font-size: 0.9rem; line-height: 1.4;">Elegí las dos mitades. Se cobra el precio de la más cara.</p>
+            <label style="display: block; font-size: 0.85rem; margin-bottom: 4px; color: var(--color-text);">Primera mitad</label>
+            <select data-mitad="a" style="width: 100%; padding: 9px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card-bg); color: var(--color-text); margin-bottom: 12px;">
+                ${opcionesHtml}
+            </select>
+            <label style="display: block; font-size: 0.85rem; margin-bottom: 4px; color: var(--color-text);">Segunda mitad</label>
+            <select data-mitad="b" style="width: 100%; padding: 9px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card-bg); color: var(--color-text); margin-bottom: 20px;">
+                ${opcionesHtml}
+            </select>
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" data-mitad="cancelar" style="padding: 10px 18px; background: #e5e7eb; color: #333; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;">Cancelar</button>
+                <button type="button" data-mitad="agregar" style="padding: 10px 18px; background: var(--color-primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">Agregar</button>
+            </div>
+        </div>
+    `;
+
+    const cerrar = () => capa.remove();
+    capa.querySelector('[data-mitad="cancelar"]').onclick = cerrar;
+    capa.onclick = (e) => { if (e.target === capa) cerrar(); };
+    capa.querySelector('[data-mitad="agregar"]').onclick = () => {
+        const idA = Number(capa.querySelector('[data-mitad="a"]').value);
+        const idB = Number(capa.querySelector('[data-mitad="b"]').value);
+        agregarMitadMitadAlCarrito(idA, idB, cerrar);
+    };
+}
+
+function agregarMitadMitadAlCarrito(idA, idB, cerrarModal) {
+    const itemA = todosItemsPedidos.find(i => i.id === idA);
+    const itemB = todosItemsPedidos.find(i => i.id === idB);
+    if (!itemA || !itemB) return mostrarAviso('No se encontró uno de los productos seleccionados.');
+
+    const faltanA = faltantesDeItem(itemA, 1);
+    const faltanB = faltantesDeItem(itemB, 1);
+    if (faltanA.length > 0 || faltanB.length > 0) {
+        const detalle = [];
+        if (faltanA.length > 0) detalle.push(`${itemA.nombre}:\n${faltanA.map(f => `- ${f}`).join('\n')}`);
+        if (faltanB.length > 0) detalle.push(`${itemB.nombre}:\n${faltanB.map(f => `- ${f}`).join('\n')}`);
+        return mostrarAviso(`Falta materia prima para armar la mitad y mitad:\n\n${detalle.join('\n\n')}`, 'No se puede vender');
+    }
+
+    carrito.push({
+        id: 'mitad-' + Date.now(),
+        esMitad: true,
+        componentes: [idA, idB],
+        nombre: `Mitad ${itemA.nombre} / mitad ${itemB.nombre}`,
+        cantidad: 1
+    });
+
+    if (typeof cerrarModal === 'function') cerrarModal();
+    renderizarPedidos();
+}
+
 function agregarAlCarrito(id) {
     const item = todosItemsPedidos.find(i => i.id === id);
     if (!item) return;
@@ -356,10 +437,34 @@ function quitarDelCarrito(id) {
 // (así hereda el precio del padre); en un ticket ya cobrado queda guardado.
 function precioDeLinea(linea) {
     if (ticketActual) return Number(linea.precio) || 0;
+    if (linea.esMitad) {
+        const precios = (linea.componentes || []).map(idComponente => {
+            const componente = todosItemsPedidos.find(i => i.id === idComponente);
+            if (!componente) return 0;
+            const efectivo = precioEfectivoDinner(componente, todosItemsPedidos);
+            return efectivo !== null ? efectivo : 0;
+        });
+        return precios.length > 0 ? Math.max(...precios) : 0;
+    }
     const item = todosItemsPedidos.find(i => i.id === linea.id);
     if (!item) return Number(linea.precio) || 0;
     const efectivo = precioEfectivoDinner(item, todosItemsPedidos);
     return efectivo !== null ? efectivo : (Number(linea.precio) || 0);
+}
+
+// Devuelve el precio efectivo de un ítem como número (0 si no tiene).
+function precioEfectivoNumero(item) {
+    const efectivo = precioEfectivoDinner(item, todosItemsPedidos);
+    return efectivo !== null ? efectivo : 0;
+}
+
+// Genera el próximo número de pedido correlativo (persistido en localStorage).
+function obtenerSiguienteNumeroPedido() {
+    const clave = 'dinner_craft_numero_pedido';
+    const actual = parseInt(localStorage.getItem(clave) || '0', 10);
+    const siguiente = (isNaN(actual) ? 0 : actual) + 1;
+    localStorage.setItem(clave, String(siguiente));
+    return siguiente;
 }
 
 // Devuelve la lista de materia prima que falta para vender `cantidadDeseada` unidades.
@@ -392,11 +497,46 @@ function faltantesDeItem(item, cantidadDeseada) {
     return faltan;
 }
 
+// Consume una entrada de ingrediente (de ingredientesDeCadena) y registra el resultado.
+async function consumirIngredienteVenta(ingrediente, cantidadLinea, faltantes, asociadosVendidos) {
+    const extra = todosItemsPedidos.find(i => i.id === ingrediente.id);
+    if (!extra) {
+        faltantes.push('un producto asociado que ya no existe');
+        return;
+    }
+    if (extra.modoStock === 'fluctuante') {
+        // Sin número: se registra como marca y el tilde se maneja a mano.
+        asociadosVendidos.push({ id: extra.id, nombre: extra.nombre, fluctuante: true, disponible: extra.disponible });
+        return;
+    }
+    const necesario = ingrediente.cantidad * cantidadLinea;
+    const consumir = Math.min(extra.stock, necesario);
+    const faltante = necesario - consumir;
+    if (consumir > 0) {
+        extra.stock -= consumir;
+        await dbGuardarItem(extra, false);
+    }
+    if (faltante > 0) faltantes.push(`${extra.nombre}: faltaron ${faltante}`);
+    asociadosVendidos.push({ id: extra.id, nombre: extra.nombre, cantidad: consumir, faltante });
+}
+
 async function cobrarPedido() {
     if (carrito.length === 0) return mostrarAviso('El carrito está vacío.');
 
     const problemas = [];
     for (const linea of carrito) {
+        if (linea.esMitad) {
+            const componentes = (linea.componentes || []).map(idComponente => todosItemsPedidos.find(i => i.id === idComponente));
+            if (componentes.some(c => !c)) {
+                problemas.push(`${linea.nombre}: falta un componente`);
+                continue;
+            }
+            componentes.forEach(componente => {
+                if (precioEfectivoDinner(componente, todosItemsPedidos) === null) problemas.push(`${componente.nombre}: sin precio`);
+                faltantesDeItem(componente, 1).forEach(f => problemas.push(`${componente.nombre}: ${f}`));
+            });
+            continue;
+        }
         const item = todosItemsPedidos.find(i => i.id === linea.id);
         if (!item) continue;
         if (precioEfectivoDinner(item, todosItemsPedidos) === null) problemas.push(`${item.nombre}: sin precio`);
@@ -415,8 +555,58 @@ async function cobrarPedido() {
     const pagoEnVenta = metodoPagoSeleccionado;
     const direccionEnVenta = direccionTemporal.trim() || direccionElegida;
     const fechaVenta = new Date().toISOString();
+    const numeroPedido = obtenerSiguienteNumeroPedido();
 
     for (const linea of carrito) {
+        if (linea.esMitad) {
+            const [idA, idB] = linea.componentes || [];
+            const itemA = todosItemsPedidos.find(i => i.id === idA);
+            const itemB = todosItemsPedidos.find(i => i.id === idB);
+            if (!itemA || !itemB) continue;
+
+            const asociadosVendidos = [];
+            const cadenaA = ingredientesDeCadena(itemA, todosItemsPedidos);
+            for (const ingrediente of cadenaA) {
+                await consumirIngredienteVenta(ingrediente, linea.cantidad, faltantes, asociadosVendidos);
+            }
+
+            // Segunda mitad: sólo ingredientes que no están en la cadena de la primera,
+            // para no descontar dos veces la base compartida.
+            const idsCadenaA = new Set(cadenaA.map(ingrediente => ingrediente.id));
+            const cadenaB = ingredientesDeCadena(itemB, todosItemsPedidos);
+            for (const ingrediente of cadenaB) {
+                if (idsCadenaA.has(ingrediente.id)) continue;
+                await consumirIngredienteVenta(ingrediente, linea.cantidad, faltantes, asociadosVendidos);
+            }
+
+            const precioLinea = precioDeLinea(linea);
+            await dbRegistrarVentaDinner({
+                fecha: fechaVenta,
+                pedido: numeroPedido,
+                itemId: null,
+                nombre: `Mitad ${itemA.nombre} / mitad ${itemB.nombre}`,
+                esMitad: true,
+                mitad: [itemA.nombre, itemB.nombre],
+                cantidad: linea.cantidad,
+                precio: precioLinea,
+                total: precioLinea * linea.cantidad,
+                asociados: asociadosVendidos,
+                cliente: clienteEnVenta ? clienteEnVenta.nombre : null,
+                direccion: direccionEnVenta || null,
+                pago: pagoEnVenta || 'pendiente'
+            });
+
+            lineasTicket.push({
+                id: linea.id,
+                nombre: `Mitad ${itemA.nombre} / mitad ${itemB.nombre}`,
+                precio: precioLinea,
+                cantidad: linea.cantidad,
+                esMitad: true,
+                componentes: [idA, idB]
+            });
+            continue;
+        }
+
         const item = todosItemsPedidos.find(i => i.id === linea.id);
         if (!item) continue;
 
@@ -434,27 +624,13 @@ async function cobrarPedido() {
 
         const asociadosVendidos = [];
         for (const sub of ingredientesDeCadena(item, todosItemsPedidos)) {
-            const extra = todosItemsPedidos.find(i => i.id === sub.id);
-            if (!extra) continue;
-            if (extra.modoStock === 'fluctuante') {
-                // Sin número: se registra como marca y el tilde se maneja a mano.
-                asociadosVendidos.push({ id: extra.id, nombre: extra.nombre, fluctuante: true, disponible: extra.disponible });
-                continue;
-            }
-            const necesario = sub.cantidad * linea.cantidad;
-            const consumir = Math.min(extra.stock, necesario);
-            const faltante = necesario - consumir;
-            if (consumir > 0) {
-                extra.stock -= consumir;
-                await dbGuardarItem(extra, false);
-            }
-            if (faltante > 0) faltantes.push(`${extra.nombre}: faltaron ${faltante}`);
-            asociadosVendidos.push({ id: extra.id, nombre: extra.nombre, cantidad: consumir, faltante });
+            await consumirIngredienteVenta(sub, linea.cantidad, faltantes, asociadosVendidos);
         }
 
         const precioLinea = precioDeLinea(linea);
         await dbRegistrarVentaDinner({
             fecha: fechaVenta,
+            pedido: numeroPedido,
             itemId: item.id,
             nombre: item.nombre,
             cantidad: linea.cantidad,
@@ -469,10 +645,27 @@ async function cobrarPedido() {
         lineasTicket.push({ id: linea.id, nombre: linea.nombre, precio: precioLinea, cantidad: linea.cantidad });
     }
 
+    // Si es fiado y hay cliente, se registra la deuda en su ficha.
+    if (pagoEnVenta === 'Fiado' && clienteEnVenta) {
+        const totalPedido = lineasTicket.reduce((suma, l) => suma + (Number(l.precio) || 0) * (Number(l.cantidad) || 0), 0);
+        const resumenPedido = {
+            fecha: fechaVenta,
+            precioFinal: totalPedido,
+            items: lineasTicket.map(l => ({ nombre: l.nombre, cantidad: l.cantidad })),
+            metodoPago: 'Fiado'
+        };
+        if (!Array.isArray(clienteEnVenta.pedidosFiados)) clienteEnVenta.pedidosFiados = [];
+        if (!Array.isArray(clienteEnVenta.historialPedidos)) clienteEnVenta.historialPedidos = [];
+        clienteEnVenta.pedidosFiados.push(resumenPedido);
+        clienteEnVenta.historialPedidos.push({ ...resumenPedido, esFiado: true });
+        await dbGuardarCliente(clienteEnVenta);
+    }
+
     avisarCambioDinner();
 
     ticketActual = {
         fecha: fechaVenta,
+        numeroPedido: numeroPedido,
         lineas: lineasTicket,
         cliente: clienteEnVenta,
         direccion: direccionEnVenta,
