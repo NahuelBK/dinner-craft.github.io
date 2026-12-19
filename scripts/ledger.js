@@ -121,7 +121,7 @@ function renderizarRegistro() {
 
             <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 16px;">
                 <input type="date" id="gasto-fecha" value="${hoy}" style="padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card-bg); color: var(--color-text);">
-                <input type="text" id="gasto-detalle" placeholder="Detalle (ej: 3 bandejas de jamón 200g)" style="flex: 1; min-width: 180px; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card-bg); color: var(--color-text);">
+                <input type="text" id="gasto-detalle" placeholder="Detalle del gasto" style="flex: 1; min-width: 180px; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card-bg); color: var(--color-text);">
                 <input type="number" id="gasto-monto" step="0.01" placeholder="Monto $" style="width: 120px; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card-bg); color: var(--color-text);">
                 <button data-accion="agregar-gasto" style="padding: 8px 12px; background: var(--color-primary); color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.82rem;">+ Registrar gasto</button>
             </div>
