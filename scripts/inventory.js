@@ -52,6 +52,7 @@ function renderizarInventario(items = []) {
             const enCatalogo = item.catalogado === true;
             const asociados = item.asociados || [];
             const esFluctuante = item.modoStock === 'fluctuante';
+            const esPadre = items.some(i => i.padreId === item.id);
 
             const lineasAsociados = asociados.map(sub => {
                 const extra = items.find(i => i.id === sub.id);
@@ -96,9 +97,12 @@ function renderizarInventario(items = []) {
                         </div>
 
                         <div style="background: rgba(0,0,0,0.02); padding: 12px; border-radius: 8px; margin-bottom: 16px; font-size: 0.85rem; color: var(--color-text);">
-                            ${esFluctuante
-                                ? `<button data-accion="alternar-stock" data-id="${item.id}" style="padding: 6px 18px; border-radius: 999px; border: none; cursor: pointer; font-weight: 700; color: #fff; font-size: 0.85rem; background: ${item.disponible ? '#16a34a' : '#dc2626'};">${item.disponible ? 'Con stock' : 'Sin stock'}</button>`
-                                : `<p style="margin: 0 0 6px 0;"><strong>Stock Actual:</strong> <span style="font-size: 1.5rem; font-weight: 700; color: var(--color-primary);">${item.stock}</span></p>`}
+                            ${esPadre
+                                ? `<p style="margin: 0 0 4px 0;"><strong>Precio:</strong> <span style="font-size: 1.3rem; font-weight: 700; color: var(--color-primary);">${item.precio !== null && item.precio !== undefined ? '$ ' + Number(item.precio).toLocaleString('es-AR', { minimumFractionDigits: 2 }) : 'Sin precio'}</span></p>
+                                   <p style="margin: 0; font-size: 0.78rem; opacity: 0.7;">Es padre: no maneja stock propio</p>`
+                                : (esFluctuante
+                                    ? `<button data-accion="alternar-stock" data-id="${item.id}" style="padding: 6px 18px; border-radius: 999px; border: none; cursor: pointer; font-weight: 700; color: #fff; font-size: 0.85rem; background: ${item.disponible ? '#16a34a' : '#dc2626'};">${item.disponible ? 'Con stock' : 'Sin stock'}</button>`
+                                    : `<p style="margin: 0 0 6px 0;"><strong>Stock Actual:</strong> <span style="font-size: 1.5rem; font-weight: 700; color: var(--color-primary);">${item.stock}</span></p>`)}
                             ${lineasAsociados}
                             ${faltantes.length > 0
                                 ? `<p style="margin: 8px 0 0 0; color: #dc2626; font-weight: 600;">⚠ Reponer: ${faltantes.join(', ')}</p>`
@@ -108,7 +112,9 @@ function renderizarInventario(items = []) {
 
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                         <button data-accion="editar" data-id="${item.id}" style="flex: 1; padding: 10px; background: var(--color-primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600;">Editar</button>
-                        <button data-accion="reponer" data-id="${item.id}" style="padding: 10px 12px; background: #e0f2fe; color: #0284c7; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600;">+ Reponer</button>
+                        ${esPadre
+                            ? ''
+                            : `<button data-accion="reponer" data-id="${item.id}" style="padding: 10px 12px; background: #e0f2fe; color: #0284c7; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600;">+ Reponer</button>`}
                         <button data-accion="eliminar" data-id="${item.id}" style="padding: 10px 12px; background: #fee2e2; color: #dc2626; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem;" title="Eliminar">🗑️</button>
                     </div>
                 </div>
@@ -235,6 +241,7 @@ function abrirModalNuevoItemInventario() {
 function abrirModalEditarItemInventario(itemId) {
     const item = itemsInventarioCache.find(i => i.id === itemId);
     if (!item) return;
+    const esPadre = itemsInventarioCache.some(i => i.padreId === item.id);
 
     const existente = document.getElementById('modal-editar-item-inventario');
     if (existente) existente.remove();
@@ -250,7 +257,11 @@ function abrirModalEditarItemInventario(itemId) {
                 <input type="text" id="invEditarNombre" value="${item.nombre || ''}" style="width: 100%; padding: 10px; border: 1px solid var(--color-border); border-radius: 6px; background: #fff; color: #333;">
             </div>
             <div style="margin-bottom: 16px;">
-                ${construirCampoStock('invEditar', item)}
+                ${esPadre
+                    ? `<label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Precio ($) del padre:</label>
+                       <input type="number" id="invEditarPrecio" step="0.01" value="${item.precio !== null && item.precio !== undefined ? item.precio : ''}" style="width: 100%; padding: 10px; border: 1px solid var(--color-border); border-radius: 6px; background: #fff; color: #333;">
+                       <p style="margin: 6px 0 0 0; font-size: 0.78rem; opacity: 0.7;">Es padre: no maneja stock propio. Sus hijos sin precio toman este.</p>`
+                    : construirCampoStock('invEditar', item)}
             </div>
             <div style="margin-bottom: 16px;">
                 <label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Imagen (link o desde la PC):</label>
@@ -268,18 +279,23 @@ function abrirModalEditarItemInventario(itemId) {
     `;
     document.body.appendChild(capa);
     conectarSelectorImagen(capa, 'invEditar');
-    conectarCampoStock(capa, 'invEditar');
+    if (!esPadre) conectarCampoStock(capa, 'invEditar');
 
     document.getElementById('invEditarCancelar').onclick = () => capa.remove();
     capa.onclick = (evento) => { if (evento.target === capa) capa.remove(); };
     document.getElementById('invEditarGuardar').onclick = () => {
         const nombre = document.getElementById('invEditarNombre').value.trim();
         if (!nombre) return mostrarAviso('El nombre no puede quedar vacío.');
-        const datosStock = leerCampoStock(capa, 'invEditar');
         item.nombre = nombre;
-        item.modoStock = datosStock.modoStock;
-        item.stock = datosStock.stock;
-        item.disponible = datosStock.disponible;
+        if (esPadre) {
+            const precioVal = document.getElementById('invEditarPrecio').value.trim();
+            item.precio = precioVal !== '' ? parseFloat(precioVal) : null;
+        } else {
+            const datosStock = leerCampoStock(capa, 'invEditar');
+            item.modoStock = datosStock.modoStock;
+            item.stock = datosStock.stock;
+            item.disponible = datosStock.disponible;
+        }
         item.imagen = leerSelectorImagen(capa, 'invEditar');
         item.catalogado = document.getElementById('invEditarCatalogado').checked;
         dbGuardarItem(item).then(() => {
