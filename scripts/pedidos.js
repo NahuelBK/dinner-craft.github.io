@@ -318,6 +318,7 @@ async function cobrarPedido() {
     const clienteEnVenta = clientesPedidos.find(c => c.id === clienteSeleccionadoId) || null;
     const pagoEnVenta = metodoPagoSeleccionado;
     const direccionEnVenta = direccionTemporal.trim() || direccionElegida;
+    const fechaVenta = new Date().toISOString();
 
     for (const linea of carrito) {
         const item = todosItemsPedidos.find(i => i.id === linea.id);
@@ -348,10 +349,12 @@ async function cobrarPedido() {
         }
 
         await dbRegistrarVentaDinner({
-            fecha: new Date().toISOString(),
+            fecha: fechaVenta,
             itemId: item.id,
             nombre: item.nombre,
             cantidad: linea.cantidad,
+            precio: Number(linea.precio) || 0,
+            total: (Number(linea.precio) || 0) * linea.cantidad,
             asociados: asociadosVendidos,
             cliente: clienteEnVenta ? clienteEnVenta.nombre : null,
             direccion: direccionEnVenta || null,
@@ -364,7 +367,7 @@ async function cobrarPedido() {
     avisarCambioDinner();
 
     ticketActual = {
-        fecha: new Date().toISOString(),
+        fecha: fechaVenta,
         lineas: lineasTicket,
         cliente: clienteEnVenta,
         direccion: direccionEnVenta,
