@@ -100,6 +100,7 @@ function renderizarPedidos() {
                             ? `<img src="${item.imagen}" alt="${item.nombre}" style="width: 100%; height: 100%; object-fit: cover;">`
                             : (item.nombre ? item.nombre.charAt(0).toUpperCase() : 'P')}
                     </div>
+                    <span style="font-weight: 600; color: var(--color-text); font-size: 0.85rem; text-align: center; word-break: break-word;">${item.nombre}</span>
                     <span style="font-weight: 700; color: var(--color-text); font-size: 0.95rem;">${precio}</span>
                 </button>
             `;
@@ -182,7 +183,7 @@ function renderizarPedidos() {
                         <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; margin-top: 3px;"><span>Total</span><span>${formatearMoneda(totalTicket)}</span></div>
                         <div style="font-style: italic; font-size: 9px; margin-top: 7px;">Este documento no tiene valor fiscal.</div>
                         <div style="border-top: 1px dashed #000; margin: 7px 0;"></div>
-                        <div style="font-size: 10px;">Estado de pago: ${(!pagoTicket || pagoTicket === 'Fiado') ? 'pago pendiente' : pagoTicket}</div>
+                        <div style="font-size: 10px;">Estado de pago: ${(!pagoTicket || pagoTicket === 'Fiado') ? 'Pago pendiente' : pagoTicket}</div>
                         <div style="font-weight: 700; font-size: 11px;">Total a pagar: ${formatearMoneda(totalTicket)}</div>
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px;">
