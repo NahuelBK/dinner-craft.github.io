@@ -520,6 +520,17 @@ async function consumirIngredienteVenta(ingrediente, cantidadLinea, faltantes, a
     asociadosVendidos.push({ id: extra.id, nombre: extra.nombre, cantidad: consumir, faltante });
 }
 
+// Ingredientes que consume una mitad y mitad: se combinan ambas cadenas
+// tomando la cantidad máxima por ingrediente (la base compartida se descuenta
+// una sola vez y los extras de cualquiera de las dos mitades se suman).
+function ingredientesDeMitad(itemA, itemB, items) {
+    const combinados = {};
+    for (const ing of [...ingredientesDeCadena(itemA, items), ...ingredientesDeCadena(itemB, items)]) {
+        combinados[ing.id] = Math.max(combinados[ing.id] || 0, ing.cantidad);
+    }
+    return Object.entries(combinados).map(([id, cantidad]) => ({ id: Number(id), cantidad }));
+}
+
 async function cobrarPedido() {
     if (carrito.length === 0) return mostrarAviso('El carrito está vacío.');
 
@@ -565,17 +576,7 @@ async function cobrarPedido() {
             if (!itemA || !itemB) continue;
 
             const asociadosVendidos = [];
-            const cadenaA = ingredientesDeCadena(itemA, todosItemsPedidos);
-            for (const ingrediente of cadenaA) {
-                await consumirIngredienteVenta(ingrediente, linea.cantidad, faltantes, asociadosVendidos);
-            }
-
-            // Segunda mitad: sólo ingredientes que no están en la cadena de la primera,
-            // para no descontar dos veces la base compartida.
-            const idsCadenaA = new Set(cadenaA.map(ingrediente => ingrediente.id));
-            const cadenaB = ingredientesDeCadena(itemB, todosItemsPedidos);
-            for (const ingrediente of cadenaB) {
-                if (idsCadenaA.has(ingrediente.id)) continue;
+            for (const ingrediente of ingredientesDeMitad(itemA, itemB, todosItemsPedidos)) {
                 await consumirIngredienteVenta(ingrediente, linea.cantidad, faltantes, asociadosVendidos);
             }
 
