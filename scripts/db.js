@@ -71,6 +71,8 @@ function normalizarItemDinner(item) {
     copia.padreId = (copia.padreId !== undefined && copia.padreId !== null && copia.padreId !== '')
         ? Number(copia.padreId)
         : null;
+    copia.modoStock = copia.modoStock === 'fluctuante' ? 'fluctuante' : 'cantidad';
+    copia.disponible = copia.disponible !== undefined ? !!copia.disponible : Number(copia.stock) > 0;
     return copia;
 }
 
