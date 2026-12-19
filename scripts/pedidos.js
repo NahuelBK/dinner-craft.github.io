@@ -20,11 +20,11 @@ function inyectarEstilosTicket() {
     estilo.id = 'estilos-ticket';
     estilo.textContent = `
         @media print {
-            @page { margin: 6mm; }
+            @page { margin: 0; }
             body * { visibility: hidden !important; }
             #ticket-imprimible, #ticket-imprimible * { visibility: visible !important; }
             #ticket-imprimible {
-                position: absolute; left: 0; top: 0; width: 72mm !important;
+                position: absolute; left: 0; top: 0; width: 48mm !important;
                 margin: 0 !important; padding: 0 !important;
                 border: none !important; box-shadow: none !important;
                 background: #fff !important; color: #000 !important;
@@ -106,32 +106,35 @@ function renderizarPedidos() {
     const fechaTicket = ticketActual ? ticketActual.fecha : new Date().toISOString();
     const nombreNegocio = (typeof config !== 'undefined' && config.nombreNegocio) ? config.nombreNegocio : 'Dinner Craft';
     const logoNegocio = (typeof config !== 'undefined' && config.urlLogo) ? config.urlLogo : null;
+    const inicialNegocio = nombreNegocio.charAt(0).toUpperCase();
 
     html += `
                 </div>
                 <div style="flex: 2 1 320px; min-width: 280px;">
-                    <div id="ticket-imprimible" style="background: #ffffff; color: #000000; border-radius: 4px; padding: 22px 18px; box-shadow: 0 6px 16px rgba(0,0,0,0.25); width: 320px; max-width: 100%; margin: 0 auto; font-family: Arial, Helvetica, sans-serif;">
-                        <div style="text-align: center; margin-bottom: 8px;">
-                            ${logoNegocio ? `<img src="${logoNegocio}" alt="Logo" style="max-width: 90px; max-height: 90px; object-fit: contain; margin-bottom: 6px; display: inline-block;">` : ''}
-                            <div style="font-weight: 700; font-size: 1.2rem;">${nombreNegocio}</div>
+                    <div id="ticket-imprimible" style="background: #ffffff; color: #000000; border-radius: 4px; padding: 10px 8px; box-shadow: 0 6px 16px rgba(0,0,0,0.25); width: 58mm; max-width: 100%; margin: 0 auto; font-family: Arial, Helvetica, sans-serif; font-size: 11px;">
+                        <div style="text-align: center; margin-bottom: 6px;">
+                            ${logoNegocio
+                                ? `<img src="${logoNegocio}" alt="Logo" style="max-width: 40mm; max-height: 40mm; object-fit: contain; margin-bottom: 4px; display: inline-block;">`
+                                : `<div style="width: 50px; height: 50px; margin: 0 auto 4px auto; background: #111111; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 700; border-radius: 4px;">${inicialNegocio}</div>`}
+                            <div style="font-weight: 700; font-size: 17px;">${nombreNegocio}</div>
                         </div>
-                        <div style="text-align: center; font-size: 0.82rem;">${formatearFechaTicket(fechaTicket)}</div>
-                        <div style="border-top: 1px dashed #000; margin: 10px 0;"></div>
+                        <div style="text-align: center; font-size: 10px;">${formatearFechaTicket(fechaTicket)}</div>
+                        <div style="border-top: 1px dashed #000; margin: 7px 0;"></div>
                         ${lineasTicket.length === 0
-                            ? `<p style="margin: 0; font-style: italic; font-size: 0.85rem; text-align: center;">El ticket está vacío.</p>`
+                            ? `<p style="margin: 0; font-style: italic; font-size: 10px; text-align: center;">El ticket está vacío.</p>`
                             : lineasTicket.map(l => `
-                                <div style="display: flex; align-items: flex-start; gap: 8px; font-size: 0.85rem; margin-bottom: 8px;">
+                                <div style="display: flex; align-items: flex-start; gap: 6px; font-size: 11px; margin-bottom: 6px;">
                                     <span style="flex: 1; word-break: break-word;">X${l.cantidad} ${l.nombre}</span>
                                     <span style="white-space: nowrap;">${formatearMoneda((Number(l.precio) || 0) * l.cantidad)}</span>
-                                    ${!ticketActual ? `<button data-accion="sacar" data-id="${l.id}" title="Quitar del ticket" style="padding: 0 6px; background: #fee2e2; color: #dc2626; border: none; border-radius: 4px; cursor: pointer; font-weight: 700; font-size: 0.75rem;">✕</button>` : ''}
+                                    ${!ticketActual ? `<button data-accion="sacar" data-id="${l.id}" title="Quitar del ticket" style="padding: 0 5px; background: #fee2e2; color: #dc2626; border: none; border-radius: 4px; cursor: pointer; font-weight: 700; font-size: 10px;">✕</button>` : ''}
                                 </div>
                             `).join('')}
-                        <div style="border-top: 1px dashed #000; margin: 10px 0;"></div>
-                        <div style="display: flex; justify-content: space-between; font-size: 0.85rem;"><span>Subtotal</span><span>${formatearMoneda(totalTicket)}</span></div>
-                        <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 0.95rem; margin-top: 4px;"><span>Total</span><span>${formatearMoneda(totalTicket)}</span></div>
-                        <div style="font-style: italic; font-size: 0.72rem; margin-top: 10px;">Este documento no tiene valor fiscal.</div>
-                        <div style="border-top: 1px dashed #000; margin: 10px 0;"></div>
-                        <div style="font-weight: 700; font-size: 0.9rem;">Total a pagar: ${formatearMoneda(totalTicket)}</div>
+                        <div style="border-top: 1px dashed #000; margin: 7px 0;"></div>
+                        <div style="display: flex; justify-content: space-between; font-size: 11px;"><span>Subtotal</span><span>${formatearMoneda(totalTicket)}</span></div>
+                        <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; margin-top: 3px;"><span>Total</span><span>${formatearMoneda(totalTicket)}</span></div>
+                        <div style="font-style: italic; font-size: 9px; margin-top: 7px;">Este documento no tiene valor fiscal.</div>
+                        <div style="border-top: 1px dashed #000; margin: 7px 0;"></div>
+                        <div style="font-weight: 700; font-size: 11px;">Total a pagar: ${formatearMoneda(totalTicket)}</div>
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px;">
                         ${ticketActual
