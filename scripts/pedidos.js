@@ -346,11 +346,11 @@ function precioDeLinea(linea) {
 // Los productos compuestos (con asociados) no llevan stock propio: dependen de sus componentes.
 function faltantesDeItem(item, cantidadDeseada) {
     const faltan = [];
-    const tieneAsociados = (item.asociados || []).length > 0;
-    if (!tieneAsociados && item.stock < cantidadDeseada) {
+    if (!esItemCompuesto(item, todosItemsPedidos) && item.stock < cantidadDeseada) {
         faltan.push(`${item.nombre} (hay ${item.stock})`);
     }
-    for (const sub of item.asociados || []) {
+    for (const sub of ingredientesDeCadena(item, todosItemsPedidos)) {
+        if (sub.cantidad <= 0) continue;
         const extra = todosItemsPedidos.find(i => i.id === sub.id);
         if (!extra) {
             faltan.push('un producto asociado que ya no existe');
@@ -391,9 +391,8 @@ async function cobrarPedido() {
         const item = todosItemsPedidos.find(i => i.id === linea.id);
         if (!item) continue;
 
-        // Los compuestos no tienen stock propio: sólo se consumen sus asociados.
-        const tieneAsociados = (item.asociados || []).length > 0;
-        if (!tieneAsociados) {
+        // Los compuestos no tienen stock propio: sólo se consume la cadena de ingredientes.
+        if (!esItemCompuesto(item, todosItemsPedidos)) {
             const vendidas = Math.min(item.stock, linea.cantidad);
             if (vendidas < linea.cantidad) faltantes.push(`${item.nombre}: faltaron ${linea.cantidad - vendidas}`);
             item.stock -= vendidas;
@@ -401,7 +400,7 @@ async function cobrarPedido() {
         }
 
         const asociadosVendidos = [];
-        for (const sub of item.asociados || []) {
+        for (const sub of ingredientesDeCadena(item, todosItemsPedidos)) {
             const extra = todosItemsPedidos.find(i => i.id === sub.id);
             if (!extra) continue;
             const necesario = sub.cantidad * linea.cantidad;
