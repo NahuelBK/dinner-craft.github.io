@@ -94,7 +94,8 @@ function renderizarPedidos() {
         itemsCatalogo.forEach(item => {
             const precioCalculado = precioEfectivoDinner(item, todosItemsPedidos);
             const precio = precioCalculado !== null ? formatearMoneda(precioCalculado) : 's/precio';
-            const faltan = faltantesDeItem(item, 1);
+            const enCarrito = carrito.find(l => l.id === item.id);
+            const faltan = faltantesDeItem(item, (enCarrito ? enCarrito.cantidad : 0) + 1);
             html += `
                 <button data-accion="agregar" data-id="${item.id}" title="${item.nombre}" style="position: relative; background: var(--color-card-bg); border: 1px solid ${faltan.length > 0 ? '#dc2626' : 'var(--color-border)'}; border-radius: 12px; padding: 16px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 10px; box-shadow: 0 6px 16px rgba(0,0,0,0.06);">
                     ${faltan.length > 0 ? `<span style="position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 6px; background: #dc2626; color: white; font-weight: 700; font-size: 0.85rem; display: flex; align-items: center; justify-content: center;">!</span>` : ''}
