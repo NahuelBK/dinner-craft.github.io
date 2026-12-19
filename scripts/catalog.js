@@ -133,7 +133,7 @@ function construirSelectorAsociados(items, seleccionados) {
                 <div style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--color-border); border-radius: 6px; color: var(--color-text); font-size: 0.88rem;">
                     <input type="checkbox" data-sub-id="${otro.id}" ${sel ? 'checked' : ''} style="width: 16px; height: 16px; cursor: pointer;">
                     <span style="flex: 1;">${otro.nombre}</span>
-                    <input type="number" data-sub-cantidad="${otro.id}" min="1" value="${sel ? sel.cantidad : 1}" style="width: 70px; padding: 6px; border: 1px solid var(--color-border); border-radius: 6px; background: #fff; color: #333;">
+                    <input type="number" data-sub-cantidad="${otro.id}" min="0" value="${sel ? sel.cantidad : 1}" style="width: 70px; padding: 6px; border: 1px solid var(--color-border); border-radius: 6px; background: #fff; color: #333;">
                 </div>
             `;
         }).join('')}
@@ -147,7 +147,7 @@ function leerSelectorAsociados(contenedor) {
         const id = Number(chk.dataset.subId);
         const inputCant = contenedor.querySelector(`input[data-sub-cantidad="${id}"]`);
         const cantidad = parseInt(inputCant ? inputCant.value : '1', 10);
-        resultado.push({ id, cantidad: isNaN(cantidad) || cantidad < 1 ? 1 : cantidad });
+        resultado.push({ id, cantidad: isNaN(cantidad) ? 1 : Math.max(0, cantidad) });
     });
     return resultado;
 }
