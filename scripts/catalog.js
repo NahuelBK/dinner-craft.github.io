@@ -164,8 +164,8 @@ function abrirModalCrearItem() {
             <input type="number" id="popupItemPrecio" step="0.01" placeholder="Ej: 10.50" style="${ESTILO_INPUT_MODAL}">
         </div>
         <div style="margin-bottom: 16px;">
-            <label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Stock Inicial:</label>
-            <input type="number" id="popupItemStock" value="0" style="${ESTILO_INPUT_MODAL}">
+            <label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Imagen (link o desde la PC):</label>
+            ${construirSelectorImagen('productoNuevo', null)}
         </div>
         <div style="margin-top: 16px;">
             <label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Productos asociados que se van con la venta:</label>
@@ -178,18 +178,20 @@ function abrirModalCrearItem() {
             mostrarAviso('Por favor, ingresa al menos el nombre del producto.');
             return false;
         }
+        const capa = document.getElementById('modal-item-custom');
         const precioVal = document.getElementById('popupItemPrecio').value.trim();
-        const stock = parseInt(document.getElementById('popupItemStock').value, 10) || 0;
         dbGuardarItem({
             nombre,
             precio: precioVal !== '' ? parseFloat(precioVal) : null,
-            stock,
+            stock: 0,
             catalogado: true,
-            asociados: leerSelectorAsociados(document.getElementById('modal-item-custom')),
+            imagen: leerSelectorImagen(capa, 'productoNuevo'),
+            asociados: leerSelectorAsociados(capa),
             fechaCreacion: new Date().toISOString()
         }).then(cargarCatalogo);
         return true;
     });
+    conectarSelectorImagen(modal, 'productoNuevo');
     document.getElementById('popupItemNombre').focus();
     return modal;
 }
@@ -210,24 +212,25 @@ function abrirModalEditar(id) {
             <input type="number" id="popupEditarPrecio" step="0.01" value="${item.precio !== null && item.precio !== undefined ? item.precio : ''}" style="${ESTILO_INPUT_MODAL}">
         </div>
         <div style="margin-bottom: 8px;">
-            <label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Imagen (URL, opcional):</label>
-            <input type="text" id="popupEditarImagen" placeholder="https://..." value="${item.imagen || ''}" style="${ESTILO_INPUT_MODAL}">
+            <label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Imagen (link o desde la PC):</label>
+            ${construirSelectorImagen('productoEditar', item.imagen || null)}
         </div>
     `;
-    crearModalCatalogo('modal-editar-item', 'Editar Producto', cuerpo, () => {
+    const modal = crearModalCatalogo('modal-editar-item', 'Editar Producto', cuerpo, () => {
         const nombre = document.getElementById('popupEditarNombre').value.trim();
         if (!nombre) {
             mostrarAviso('El nombre no puede quedar vacío.');
             return false;
         }
+        const capa = document.getElementById('modal-editar-item');
         const precioVal = document.getElementById('popupEditarPrecio').value.trim();
-        const imagenVal = document.getElementById('popupEditarImagen').value.trim();
         item.nombre = nombre;
         item.precio = precioVal !== '' ? parseFloat(precioVal) : null;
-        item.imagen = imagenVal !== '' ? imagenVal : null;
+        item.imagen = leerSelectorImagen(capa, 'productoEditar');
         dbGuardarItem(item).then(cargarCatalogo);
         return true;
     });
+    conectarSelectorImagen(modal, 'productoEditar');
 }
 
 // ---------------------------------------------------------------------------
