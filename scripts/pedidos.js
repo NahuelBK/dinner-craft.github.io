@@ -378,13 +378,9 @@ function agregarMitadMitadAlCarrito(idA, idB, cerrarModal) {
     const itemB = todosItemsPedidos.find(i => i.id === idB);
     if (!itemA || !itemB) return mostrarAviso('No se encontró uno de los productos seleccionados.');
 
-    const faltanA = faltantesDeItem(itemA, 1);
-    const faltanB = faltantesDeItem(itemB, 1);
-    if (faltanA.length > 0 || faltanB.length > 0) {
-        const detalle = [];
-        if (faltanA.length > 0) detalle.push(`${itemA.nombre}:\n${faltanA.map(f => `- ${f}`).join('\n')}`);
-        if (faltanB.length > 0) detalle.push(`${itemB.nombre}:\n${faltanB.map(f => `- ${f}`).join('\n')}`);
-        return mostrarAviso(`Falta materia prima para armar la mitad y mitad:\n\n${detalle.join('\n\n')}`, 'No se puede vender');
+    const faltanMitad = faltantesDeMitad(itemA, itemB);
+    if (faltanMitad.length > 0) {
+        return mostrarAviso(`Falta materia prima para armar la mitad y mitad:\n${faltanMitad.map(f => `- ${f}`).join('\n')}`, 'No se puede vender');
     }
 
     carrito.push({
@@ -520,15 +516,69 @@ async function consumirIngredienteVenta(ingrediente, cantidadLinea, faltantes, a
     asociadosVendidos.push({ id: extra.id, nombre: extra.nombre, cantidad: consumir, faltante });
 }
 
-// Ingredientes que consume una mitad y mitad: se combinan ambas cadenas
-// tomando la cantidad máxima por ingrediente (la base compartida se descuenta
-// una sola vez y los extras de cualquiera de las dos mitades se suman).
+// Ingredientes que consume una mitad y mitad:
+// - la base del padre compartido, completa y una sola vez (caja, prepizza, queso base);
+// - los extras PROPIOS de cada mitad, a la mitad cada uno (2 huevos duros -> 1, 1 tomate -> 0,5).
 function ingredientesDeMitad(itemA, itemB, items) {
-    const combinados = {};
-    for (const ing of [...ingredientesDeCadena(itemA, items), ...ingredientesDeCadena(itemB, items)]) {
-        combinados[ing.id] = Math.max(combinados[ing.id] || 0, ing.cantidad);
+    const totales = {};
+    const sumar = (id, cantidad) => { if (cantidad) totales[id] = (totales[id] || 0) + cantidad; };
+    const ancestrosDe = (item) => {
+        const ids = [];
+        let actual = item;
+        while (actual) { ids.push(actual.id); actual = actual.padreId ? items.find(i => i.id === actual.padreId) : null; }
+        return ids;
+    };
+    const ancestrosA = ancestrosDe(itemA);
+    const ancestrosB = ancestrosDe(itemB);
+
+    let base = null;
+    let extras = [];
+    if (ancestrosB.includes(itemA.id)) {
+        base = itemA;
+        extras = itemB.asociados || [];
+    } else if (ancestrosA.includes(itemB.id)) {
+        base = itemB;
+        extras = itemA.asociados || [];
+    } else if (itemA.padreId && itemA.padreId === itemB.padreId) {
+        base = items.find(i => i.id === itemA.padreId);
+        extras = [...(itemA.asociados || []), ...(itemB.asociados || [])];
     }
-    return Object.entries(combinados).map(([id, cantidad]) => ({ id: Number(id), cantidad }));
+
+    if (!base) {
+        // Sin parentesco claro: cada cadena completa, combinando por máximo.
+        const combinados = {};
+        for (const ing of [...ingredientesDeCadena(itemA, items), ...ingredientesDeCadena(itemB, items)]) {
+            combinados[ing.id] = Math.max(combinados[ing.id] || 0, ing.cantidad);
+        }
+        return Object.entries(combinados).map(([id, cantidad]) => ({ id: Number(id), cantidad }));
+    }
+
+    for (const ing of ingredientesDeCadena(base, items)) sumar(ing.id, ing.cantidad);
+    for (const ing of extras) sumar(ing.id, ing.cantidad / 2);
+    return Object.entries(totales).map(([id, cantidad]) => ({ id: Number(id), cantidad }));
+}
+
+// Disponibilidad de una mitad y mitad según lo que realmente consume.
+function faltantesDeMitad(itemA, itemB) {
+    const faltan = [];
+    for (const ing of ingredientesDeMitad(itemA, itemB, todosItemsPedidos)) {
+        const extra = todosItemsPedidos.find(i => i.id === ing.id);
+        if (!extra) { faltan.push('un producto asociado que ya no existe'); continue; }
+        if (extra.modoStock === 'fluctuante') {
+            if (!extra.disponible) faltan.push(`${extra.nombre} (sin stock)`);
+            continue;
+        }
+        if (extra.stock < ing.cantidad) faltan.push(`${extra.nombre} (hay ${extra.stock}, necesita ${ing.cantidad})`);
+    }
+    for (const mitad of [itemA, itemB]) {
+        if (esItemCompuesto(mitad, todosItemsPedidos)) continue;
+        if (mitad.modoStock === 'fluctuante') {
+            if (!mitad.disponible) faltan.push(`${mitad.nombre} (sin stock)`);
+        } else if (mitad.stock < 1) {
+            faltan.push(`${mitad.nombre} (hay ${mitad.stock})`);
+        }
+    }
+    return faltan;
 }
 
 async function cobrarPedido() {
@@ -544,8 +594,8 @@ async function cobrarPedido() {
             }
             componentes.forEach(componente => {
                 if (precioEfectivoDinner(componente, todosItemsPedidos) === null) problemas.push(`${componente.nombre}: sin precio`);
-                faltantesDeItem(componente, 1).forEach(f => problemas.push(`${componente.nombre}: ${f}`));
             });
+            faltantesDeMitad(componentes[0], componentes[1]).forEach(f => problemas.push(`${linea.nombre}: ${f}`));
             continue;
         }
         const item = todosItemsPedidos.find(i => i.id === linea.id);
