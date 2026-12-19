@@ -11,6 +11,9 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 let todosItemsPedidos = [];
+let clientesPedidos = [];
+let clienteSeleccionadoId = null;
+let metodoPagoSeleccionado = '';
 let carrito = [];
 let ticketActual = null;
 
@@ -49,6 +52,7 @@ async function iniciarPedidos() {
 
 async function cargarDatosPedidos() {
     todosItemsPedidos = await dbObtenerItems();
+    clientesPedidos = await dbObtenerClientes();
     renderizarPedidos();
 }
 
@@ -107,10 +111,26 @@ function renderizarPedidos() {
     const nombreNegocio = (typeof config !== 'undefined' && config.nombreNegocio) ? config.nombreNegocio : 'Dinner Craft';
     const logoNegocio = (typeof config !== 'undefined' && config.urlLogo) ? config.urlLogo : null;
     const inicialNegocio = nombreNegocio.charAt(0).toUpperCase();
+    const clienteTicket = ticketActual
+        ? ticketActual.cliente
+        : (clientesPedidos.find(c => c.id === clienteSeleccionadoId) || null);
+    const pagoTicket = ticketActual ? ticketActual.pago : metodoPagoSeleccionado;
 
     html += `
                 </div>
                 <div style="flex: 2 1 320px; min-width: 280px;">
+                    ${!ticketActual ? `
+                        <div style="display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+                            <select data-select="cliente" style="flex: 1; min-width: 130px; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card-bg); color: var(--color-text); font-size: 0.85rem;">
+                                <option value="">Sin cliente</option>
+                                ${clientesPedidos.map(c => `<option value="${c.id}" ${c.id === clienteSeleccionadoId ? 'selected' : ''}>${c.nombre}</option>`).join('')}
+                            </select>
+                            <select data-select="pago" style="flex: 1; min-width: 130px; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card-bg); color: var(--color-text); font-size: 0.85rem;">
+                                <option value="">Pago pendiente</option>
+                                ${['Efectivo', 'Transferencia', 'Fiado'].map(m => `<option value="${m}" ${m === metodoPagoSeleccionado ? 'selected' : ''}>${m}</option>`).join('')}
+                            </select>
+                        </div>
+                    ` : ''}
                     <div id="ticket-imprimible" style="background: #ffffff; color: #000000; border-radius: 4px; padding: 10px 8px; box-shadow: 0 6px 16px rgba(0,0,0,0.25); width: 58mm; max-width: 100%; margin: 0 auto; font-family: Arial, Helvetica, sans-serif; font-size: 11px;">
                         <div style="text-align: center; margin-bottom: 6px;">
                             ${logoNegocio
@@ -119,6 +139,10 @@ function renderizarPedidos() {
                             <div style="font-weight: 700; font-size: 17px;">${nombreNegocio}</div>
                         </div>
                         <div style="text-align: center; font-size: 10px;">${formatearFechaTicket(fechaTicket)}</div>
+                        ${clienteTicket ? `
+                            <div style="text-align: center; font-size: 10px; margin-top: 2px;">Cliente: ${clienteTicket.nombre}</div>
+                            ${clienteTicket.direccionHabitual ? `<div style="text-align: center; font-size: 10px;">${clienteTicket.direccionHabitual}</div>` : ''}
+                        ` : ''}
                         <div style="border-top: 1px dashed #000; margin: 7px 0;"></div>
                         ${lineasTicket.length === 0
                             ? `<p style="margin: 0; font-style: italic; font-size: 10px; text-align: center;">El ticket está vacío.</p>`
@@ -134,6 +158,7 @@ function renderizarPedidos() {
                         <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; margin-top: 3px;"><span>Total</span><span>${formatearMoneda(totalTicket)}</span></div>
                         <div style="font-style: italic; font-size: 9px; margin-top: 7px;">Este documento no tiene valor fiscal.</div>
                         <div style="border-top: 1px dashed #000; margin: 7px 0;"></div>
+                        <div style="font-size: 10px;">Estado de pago: ${pagoTicket || 'pago pendiente'}</div>
                         <div style="font-weight: 700; font-size: 11px;">Total a pagar: ${formatearMoneda(totalTicket)}</div>
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px;">
@@ -162,6 +187,17 @@ function renderizarPedidos() {
         else if (accion === 'imprimir') window.print();
         else if (accion === 'nuevo') { ticketActual = null; renderizarPedidos(); }
     };
+
+    contenido.onchange = (evento) => {
+        const selector = evento.target;
+        if (!selector.dataset || !selector.dataset.select) return;
+        if (selector.dataset.select === 'cliente') {
+            clienteSeleccionadoId = selector.value ? Number(selector.value) : null;
+        } else if (selector.dataset.select === 'pago') {
+            metodoPagoSeleccionado = selector.value;
+        }
+        renderizarPedidos();
+    };
 }
 
 function agregarAlCarrito(id) {
@@ -185,9 +221,11 @@ function agregarAlCarrito(id) {
 }
 
 // Devuelve la lista de materia prima que falta para vender `cantidadDeseada` unidades.
+// Los productos compuestos (con asociados) no llevan stock propio: dependen de sus componentes.
 function faltantesDeItem(item, cantidadDeseada) {
     const faltan = [];
-    if (item.stock < cantidadDeseada) {
+    const tieneAsociados = (item.asociados || []).length > 0;
+    if (!tieneAsociados && item.stock < cantidadDeseada) {
         faltan.push(`${item.nombre} (hay ${item.stock})`);
     }
     for (const sub of item.asociados || []) {
@@ -222,15 +260,21 @@ async function cobrarPedido() {
 
     const faltantes = [];
     const lineasTicket = [];
+    const clienteEnVenta = clientesPedidos.find(c => c.id === clienteSeleccionadoId) || null;
+    const pagoEnVenta = metodoPagoSeleccionado;
 
     for (const linea of carrito) {
         const item = todosItemsPedidos.find(i => i.id === linea.id);
         if (!item) continue;
 
-        const vendidas = Math.min(item.stock, linea.cantidad);
-        if (vendidas < linea.cantidad) faltantes.push(`${item.nombre}: faltaron ${linea.cantidad - vendidas}`);
-        item.stock -= vendidas;
-        await dbGuardarItem(item, false);
+        // Los compuestos no tienen stock propio: sólo se consumen sus asociados.
+        const tieneAsociados = (item.asociados || []).length > 0;
+        if (!tieneAsociados) {
+            const vendidas = Math.min(item.stock, linea.cantidad);
+            if (vendidas < linea.cantidad) faltantes.push(`${item.nombre}: faltaron ${linea.cantidad - vendidas}`);
+            item.stock -= vendidas;
+            await dbGuardarItem(item, false);
+        }
 
         const asociadosVendidos = [];
         for (const sub of item.asociados || []) {
@@ -252,7 +296,10 @@ async function cobrarPedido() {
             itemId: item.id,
             nombre: item.nombre,
             cantidad: linea.cantidad,
-            asociados: asociadosVendidos
+            asociados: asociadosVendidos,
+            cliente: clienteEnVenta ? clienteEnVenta.nombre : null,
+            direccion: clienteEnVenta ? (clienteEnVenta.direccionHabitual || null) : null,
+            pago: pagoEnVenta || 'pendiente'
         });
 
         lineasTicket.push({ id: linea.id, nombre: linea.nombre, precio: linea.precio, cantidad: linea.cantidad });
@@ -260,8 +307,15 @@ async function cobrarPedido() {
 
     avisarCambioDinner();
 
-    ticketActual = { fecha: new Date().toISOString(), lineas: lineasTicket };
+    ticketActual = {
+        fecha: new Date().toISOString(),
+        lineas: lineasTicket,
+        cliente: clienteEnVenta,
+        pago: pagoEnVenta
+    };
     carrito = [];
+    clienteSeleccionadoId = null;
+    metodoPagoSeleccionado = '';
     await cargarDatosPedidos();
 
     if (faltantes.length > 0) {
