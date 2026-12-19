@@ -25,11 +25,10 @@ async function iniciarInventario() {
 
 async function cargarInventario() {
     itemsInventarioCache = await dbObtenerItems();
-    const ventas = await dbObtenerVentas();
-    renderizarInventario(itemsInventarioCache, ventas);
+    renderizarInventario(itemsInventarioCache);
 }
 
-function renderizarInventario(items = [], ventas = []) {
+function renderizarInventario(items = []) {
     const contenido = document.getElementById('content');
     if (!contenido) return;
 
@@ -105,28 +104,7 @@ function renderizarInventario(items = [], ventas = []) {
         html += `</div>`;
     }
 
-    html += `<div style="margin-top: 32px;">
-        <h3 style="margin: 0 0 14px 0; font-size: 1.05rem; color: var(--color-text);">Historial de Ventas</h3>`;
-
-    if (ventas.length === 0) {
-        html += `<p style="color: var(--color-text); opacity: 0.7; font-style: italic;">Todavía no se registraron ventas.</p>`;
-    } else {
-        const ventasOrdenadas = ventas.slice().sort((a, b) => new Date(b.fecha) - new Date(a.fecha)).slice(0, 15);
-        html += `<div style="display: flex; flex-direction: column; gap: 8px;">`;
-        ventasOrdenadas.forEach(venta => {
-            const fecha = new Date(venta.fecha).toLocaleString();
-            const asociados = (venta.asociados || []).filter(s => s.cantidad > 0 || s.faltante > 0);
-            const detalleAsociados = asociados.length > 0
-                ? `<div style="opacity: 0.85; font-size: 0.78rem; margin-top: 2px;">🧩 ${asociados.map(s => `${s.nombre} ×${s.cantidad}${s.faltante > 0 ? ` (faltó ${s.faltante})` : ''}`).join(', ')}</div>`
-                : '';
-            html += `<div style="background: var(--color-card-bg); border: 1px solid var(--color-border); border-left: 3px solid var(--color-primary); border-radius: 8px; padding: 10px 16px; font-size: 0.88rem; color: var(--color-text);">
-                <div><strong>${fecha}</strong> · ${venta.nombre} · vendidos: ${venta.cantidad}</div>
-                ${detalleAsociados}
-            </div>`;
-        });
-        html += `</div>`;
-    }
-    html += `</div></div>`;
+    html += `</div>`;
 
     contenido.innerHTML = html;
 
