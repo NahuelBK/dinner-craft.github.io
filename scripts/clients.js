@@ -107,7 +107,11 @@ async function renderizarListaClientes() {
         listaClientes.forEach(cliente => {
             const esFavorito = cliente.favorito === true;
             const iconoEstrella = esFavorito ? '⭐' : '☆';
-            const cantidadFiados = Array.isArray(cliente.pedidosFiados) ? cliente.pedidosFiados.length : 0;
+            const fiados = Array.isArray(cliente.pedidosFiados) ? cliente.pedidosFiados : [];
+            const historial = Array.isArray(cliente.historialPedidos) ? cliente.historialPedidos : [];
+            const ultimoPedido = historial.length > 0
+                ? historial[historial.length - 1].fecha
+                : (fiados.length > 0 ? fiados[fiados.length - 1].fecha : null);
             const dirHabitual = cliente.direccionHabitual || cliente.dirección || 'Sin dirección';
 
             html += `
@@ -129,17 +133,23 @@ async function renderizarListaClientes() {
                         <div style="background: rgba(0,0,0,0.02); padding: 12px; border-radius: 8px; margin-bottom: 16px; font-size: 0.85rem; color: var(--color-text);">
                             <p style="margin: 0 0 6px 0;"><strong>Habitual:</strong> 📍 ${dirHabitual}</p>
                             <p style="margin: 0 0 4px 0;"><strong>Ocasionales:</strong></p>
-                            <div style="max-height: 78px; overflow-y: auto; margin-bottom: 6px; padding-right: 4px; font-size: 0.82rem;">
+                            <div style="max-height: 66px; overflow-y: auto; margin-bottom: 6px; padding-right: 4px; font-size: 0.82rem;">
                                 ${Array.isArray(cliente.direccionesOcasionales) && cliente.direccionesOcasionales.length > 0
                                     ? cliente.direccionesOcasionales.map(d => `<div style="padding: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">• ${d}</div>`).join('')
                                     : `<div style="opacity: 0.7;">Ninguna</div>`}
                             </div>
-                            <p style="margin: 0;"><strong>Fiados pendientes:</strong> <span style="color: ${cantidadFiados > 0 ? '#dc2626' : 'inherit'}; font-weight: ${cantidadFiados > 0 ? 'bold' : 'normal'};">${cantidadFiados}</span></p>
+                            <p style="margin: 0 0 4px 0;"><strong>Fiados pendientes:</strong></p>
+                            <div style="max-height: 66px; overflow-y: auto; margin-bottom: 6px; padding-right: 4px; font-size: 0.82rem;">
+                                ${fiados.length > 0
+                                    ? fiados.map(f => `<div style="padding: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">• ${f.fecha || 'Sin fecha'}${f.precioFinal !== undefined ? ' · $' + f.precioFinal : ''}</div>`).join('')
+                                    : `<div style="opacity: 0.7;">Ninguno</div>`}
+                            </div>
+                            <p style="margin: 0;"><strong>Último pedido:</strong> ${ultimoPedido || 'Ninguno'}</p>
                         </div>
                     </div>
 
                     <div style="display: flex; gap: 8px;">
-                        <button onclick="abrirModalEditarCliente(${cliente.id})" style="flex: 1; padding: 10px; background: #e0f2fe; color: #0284c7; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600;">✏️ Gestionar / Editar</button>
+                        <button onclick="abrirModalEditarCliente(${cliente.id})" style="flex: 1; padding: 10px; background: #e0f2fe; color: #0284c7; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600;">✏️ Editar</button>
                         <button onclick="eliminarClienteRemota(${cliente.id})" style="padding: 10px 12px; background: #fee2e2; color: #dc2626; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem;" title="Eliminar">🗑️</button>
                     </div>
                 </div>
