@@ -142,6 +142,70 @@ function escucharCambiosDinner(callback) {
     }
 }
 
+function dbObtenerClientes() {
+    return abrirBaseDatosDinner().then((db) => new Promise((resolve) => {
+        if (!db.objectStoreNames.contains('clients')) return resolve([]);
+        const peticion = db.transaction('clients', 'readonly').objectStore('clients').getAll();
+        peticion.onsuccess = () => resolve(peticion.result || []);
+        peticion.onerror = () => resolve([]);
+    }));
+}
+
+// ---------------------------------------------------------------------------
+// Selector de imagen: por link o por archivo de la PC (igual que el logo)
+// ---------------------------------------------------------------------------
+function construirSelectorImagen(idBase, valorActual) {
+    const esArchivo = valorActual && valorActual.startsWith('data:');
+    return `
+        <div>
+            <label style="display: block; font-size: 0.8rem; margin-bottom: 4px; color: var(--color-text);">Imagen por link:</label>
+            <input type="text" data-imagen-url="${idBase}" placeholder="https://..." value="${valorActual && !esArchivo ? valorActual : ''}" style="width: 100%; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: #fff; color: #333; margin-bottom: 8px;">
+            <label style="display: block; font-size: 0.8rem; margin-bottom: 4px; color: var(--color-text);">... o desde la PC:</label>
+            <input type="file" accept="image/*" data-imagen-archivo="${idBase}" style="font-size: 0.8rem; color: var(--color-text);">
+            <input type="hidden" data-imagen-datos="${idBase}">
+            <div style="margin-top: 8px;">
+                <img data-imagen-preview="${idBase}" src="${valorActual || ''}" alt="" style="display: ${valorActual ? 'block' : 'none'}; max-width: 90px; max-height: 90px; object-fit: contain; border-radius: 6px; border: 1px solid var(--color-border);">
+            </div>
+        </div>
+    `;
+}
+
+function conectarSelectorImagen(contenedor, idBase) {
+    if (!contenedor) return;
+    const archivo = contenedor.querySelector(`[data-imagen-archivo="${idBase}"]`);
+    const datos = contenedor.querySelector(`[data-imagen-datos="${idBase}"]`);
+    const preview = contenedor.querySelector(`[data-imagen-preview="${idBase}"]`);
+    const url = contenedor.querySelector(`[data-imagen-url="${idBase}"]`);
+    if (archivo) {
+        archivo.onchange = () => {
+            const elegido = archivo.files && archivo.files[0];
+            if (!elegido) { datos.value = ''; return; }
+            const lector = new FileReader();
+            lector.onload = (evento) => {
+                datos.value = evento.target.result;
+                if (preview) { preview.src = evento.target.result; preview.style.display = 'block'; }
+            };
+            lector.readAsDataURL(elegido);
+        };
+    }
+    if (url) {
+        url.oninput = () => {
+            const valor = url.value.trim();
+            if (preview && valor) { preview.src = valor; preview.style.display = 'block'; }
+            if (preview && !valor) { preview.style.display = 'none'; }
+        };
+    }
+}
+
+function leerSelectorImagen(contenedor, idBase) {
+    if (!contenedor) return null;
+    const datos = contenedor.querySelector(`[data-imagen-datos="${idBase}"]`);
+    if (datos && datos.value) return datos.value;
+    const url = contenedor.querySelector(`[data-imagen-url="${idBase}"]`);
+    const valor = url ? url.value.trim() : '';
+    return valor !== '' ? valor : null;
+}
+
 // ---------------------------------------------------------------------------
 // Avisos y confirmaciones con la estética de la app (sin popups del navegador)
 // ---------------------------------------------------------------------------
