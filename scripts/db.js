@@ -38,6 +38,11 @@ function abrirBaseDatosDinner() {
             };
             peticion.onsuccess = (e) => {
                 dinnerDB = e.target.result;
+                // Si otra página necesita subir la versión de la base, soltamos la conexión.
+                dinnerDB.onversionchange = () => {
+                    dinnerDB.close();
+                    dinnerDB = null;
+                };
                 resolve(dinnerDB);
             };
             peticion.onerror = () => reject(peticion.error);
