@@ -45,7 +45,11 @@ function renderizarCatalogo(items = []) {
                 ? `$${Number(precioCalculado).toFixed(2)}${!precioPropio && padre ? ` (heredado de ${padre.nombre})` : ''}`
                 : 'Sin precio';
             const asociadosTexto = (item.asociados || [])
-                .map(s => `${nombrePorId[s.id] || '?'} ×${s.cantidad}`)
+                .map(s => {
+                    const asociado = items.find(i => i.id === s.id);
+                    if (asociado && asociado.modoStock === 'fluctuante') return asociado.nombre || nombrePorId[s.id];
+                    return `${nombrePorId[s.id] || '?'} ×${s.cantidad}`;
+                })
                 .join(', ');
 
             html += `
@@ -129,11 +133,14 @@ function construirSelectorAsociados(items, seleccionados) {
     return `<div style="display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; padding-right: 4px;">
         ${otros.map(otro => {
             const sel = (seleccionados || []).find(s => s.id === otro.id);
+            const esFluctuante = otro.modoStock === 'fluctuante';
             return `
                 <div style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--color-border); border-radius: 6px; color: var(--color-text); font-size: 0.88rem;">
                     <input type="checkbox" data-sub-id="${otro.id}" ${sel ? 'checked' : ''} style="width: 16px; height: 16px; cursor: pointer;">
                     <span style="flex: 1;">${otro.nombre}</span>
-                    <input type="number" data-sub-cantidad="${otro.id}" min="0" value="${sel ? sel.cantidad : 1}" style="width: 70px; padding: 6px; border: 1px solid var(--color-border); border-radius: 6px; background: #fff; color: #333;">
+                    ${esFluctuante
+                        ? `<span style="font-size: 0.75rem; opacity: 0.7;">fluctuante</span>`
+                        : `<input type="number" data-sub-cantidad="${otro.id}" min="0" value="${sel ? sel.cantidad : 1}" style="width: 70px; padding: 6px; border: 1px solid var(--color-border); border-radius: 6px; background: #fff; color: #333;">`}
                 </div>
             `;
         }).join('')}
