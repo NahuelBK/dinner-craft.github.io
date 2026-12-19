@@ -55,6 +55,9 @@ function renderizarInventario(items = []) {
             const lineasAsociados = asociados.map(sub => {
                 const extra = items.find(i => i.id === sub.id);
                 if (!extra) return `<p style="margin: 0 0 4px 0;">🧩 ${nombrePorId[sub.id] || 'Ítem borrado'} ×${sub.cantidad}</p>`;
+                if (sub.cantidad === 0) {
+                    return `<p style="margin: 0 0 4px 0; opacity: 0.75;">🧩 ${extra.nombre} <span style="font-size: 0.75rem;">(marca)</span></p>`;
+                }
                 const alcanza = extra.stock >= sub.cantidad;
                 return `<p style="margin: 0 0 4px 0; color: ${alcanza ? 'inherit' : '#dc2626'};">
                     🧩 ${extra.nombre} ×${sub.cantidad} <span style="opacity: 0.7;">(hay ${extra.stock})</span>
