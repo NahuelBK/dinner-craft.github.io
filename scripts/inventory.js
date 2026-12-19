@@ -98,8 +98,7 @@ function renderizarInventario(items = []) {
 
                         <div style="background: rgba(0,0,0,0.02); padding: 12px; border-radius: 8px; margin-bottom: 16px; font-size: 0.85rem; color: var(--color-text);">
                             ${esPadre
-                                ? `<p style="margin: 0 0 4px 0;"><strong>Precio:</strong> <span style="font-size: 1.3rem; font-weight: 700; color: var(--color-primary);">${item.precio !== null && item.precio !== undefined ? '$ ' + Number(item.precio).toLocaleString('es-AR', { minimumFractionDigits: 2 }) : 'Sin precio'}</span></p>
-                                   <p style="margin: 0; font-size: 0.78rem; opacity: 0.7;">Es padre: no maneja stock propio</p>`
+                                ? `<p style="margin: 0;"><strong>Precio:</strong> <span style="font-size: 1.3rem; font-weight: 700; color: var(--color-primary);">${item.precio !== null && item.precio !== undefined ? '$ ' + Number(item.precio).toLocaleString('es-AR', { minimumFractionDigits: 2 }) : 'Sin precio'}</span></p>`
                                 : (esFluctuante
                                     ? `<button data-accion="alternar-stock" data-id="${item.id}" style="padding: 6px 18px; border-radius: 999px; border: none; cursor: pointer; font-weight: 700; color: #fff; font-size: 0.85rem; background: ${item.disponible ? '#16a34a' : '#dc2626'};">${item.disponible ? 'Con stock' : 'Sin stock'}</button>`
                                     : `<p style="margin: 0 0 6px 0;"><strong>Stock Actual:</strong> <span style="font-size: 1.5rem; font-weight: 700; color: var(--color-primary);">${item.stock}</span></p>`)}
@@ -258,9 +257,8 @@ function abrirModalEditarItemInventario(itemId) {
             </div>
             <div style="margin-bottom: 16px;">
                 ${esPadre
-                    ? `<label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Precio ($) del padre:</label>
-                       <input type="number" id="invEditarPrecio" step="0.01" value="${item.precio !== null && item.precio !== undefined ? item.precio : ''}" style="width: 100%; padding: 10px; border: 1px solid var(--color-border); border-radius: 6px; background: #fff; color: #333;">
-                       <p style="margin: 6px 0 0 0; font-size: 0.78rem; opacity: 0.7;">Es padre: no maneja stock propio. Sus hijos sin precio toman este.</p>`
+                    ? `<label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Precio ($):</label>
+                       <input type="number" id="invEditarPrecio" step="0.01" value="${item.precio !== null && item.precio !== undefined ? item.precio : ''}" style="width: 100%; padding: 10px; border: 1px solid var(--color-border); border-radius: 6px; background: #fff; color: #333;">`
                     : construirCampoStock('invEditar', item)}
             </div>
             <div style="margin-bottom: 16px;">
