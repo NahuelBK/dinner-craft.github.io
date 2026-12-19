@@ -21,14 +21,15 @@ function inyectarEstilosTooltipCatalogo() {
             background: var(--color-card-bg); color: var(--color-text);
             border: 1px solid var(--color-border); border-radius: 8px;
             padding: 8px 10px; font-size: 0.78rem; font-weight: 400;
-            max-width: 260px; box-shadow: 0 8px 20px rgba(0,0,0,0.25); white-space: normal;
+            width: max-content; max-width: 280px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.25); white-space: normal;
         }
         .nombre-tooltip:hover .globo-tooltip { display: block; }
     `;
     document.head.appendChild(estilo);
 }
 
-// Ingredientes efectivos de un ítem (su padre + sus asociados), en texto corto.
+// Ingredientes efectivos de un ítem (su padre + sus asociados), uno por línea.
 function textoIngredientes(item, items) {
     const padre = item.padreId ? items.find(i => i.id === item.padreId) : null;
     return [
@@ -38,7 +39,7 @@ function textoIngredientes(item, items) {
             if (!asociado) return '?';
             return asociado.modoStock === 'fluctuante' ? asociado.nombre : `${asociado.nombre} ×${s.cantidad}`;
         })
-    ].join(', ');
+    ].join('<br>');
 }
 
 let itemsCatalogoCache = [];
