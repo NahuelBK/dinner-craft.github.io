@@ -148,14 +148,23 @@ function precioEfectivoDinner(item, items) {
 }
 
 // Ingredientes de toda la cadena de padres: asociados propios + de cada ancestro.
+// El padre es implícito: si aparece como asociado, se ignora (no se duplica).
 // Cantidad 0 = sólo marca el ingrediente, no se descuenta.
 function ingredientesDeCadena(item, items) {
-    const mapa = {};
+    const idsCadena = new Set();
     let actual = item;
+    while (actual && !idsCadena.has(actual.id)) {
+        idsCadena.add(actual.id);
+        actual = actual.padreId ? (items || []).find(i => i.id === actual.padreId) : null;
+    }
+
+    const mapa = {};
+    actual = item;
     const visitados = new Set();
     while (actual && !visitados.has(actual.id)) {
         visitados.add(actual.id);
         for (const sub of actual.asociados || []) {
+            if (idsCadena.has(sub.id)) continue;
             mapa[sub.id] = (mapa[sub.id] || 0) + Number(sub.cantidad || 0);
         }
         actual = actual.padreId ? (items || []).find(i => i.id === actual.padreId) : null;
