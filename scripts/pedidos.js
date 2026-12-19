@@ -554,7 +554,13 @@ function ingredientesDeMitad(itemA, itemB, items) {
     }
 
     for (const ing of ingredientesDeCadena(base, items)) sumar(ing.id, ing.cantidad);
-    for (const ing of extras) sumar(ing.id, ing.cantidad / 2);
+
+    // Extras propios de cada mitad: se suman entre mitades y se descuentan
+    // enteros (si es impar, el sobrante se come en cocina).
+    const extrasTotales = {};
+    for (const ing of extras) extrasTotales[ing.id] = (extrasTotales[ing.id] || 0) + ing.cantidad;
+    for (const [id, cantidad] of Object.entries(extrasTotales)) sumar(Number(id), Math.ceil(cantidad / 2));
+
     return Object.entries(totales).map(([id, cantidad]) => ({ id: Number(id), cantidad }));
 }
 
