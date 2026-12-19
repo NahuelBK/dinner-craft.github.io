@@ -328,6 +328,10 @@ function alternarItemEnCarrito(id) {
     }
 
     const faltan = faltantesDeItem(item, 1);
+    if (precioEfectivoDinner(item, todosItemsPedidos) === null) {
+        mostrarAviso(`"${item.nombre}" no tiene precio: ponelo en el producto o en su padre.`, 'No se puede vender');
+        return;
+    }
     if (faltan.length > 0) {
         mostrarAviso(`Falta materia prima para "${item.nombre}":\n${faltan.map(f => `- ${f}`).join('\n')}\n\nReponé en Inventario.`, 'No se puede vender');
         return;
@@ -384,6 +388,7 @@ async function cobrarPedido() {
     for (const linea of carrito) {
         const item = todosItemsPedidos.find(i => i.id === linea.id);
         if (!item) continue;
+        if (precioEfectivoDinner(item, todosItemsPedidos) === null) problemas.push(`${item.nombre}: sin precio`);
         faltantesDeItem(item, linea.cantidad).forEach(f => problemas.push(`${item.nombre}: ${f}`));
     }
     if (problemas.length > 0) {
