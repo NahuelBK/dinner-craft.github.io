@@ -151,6 +151,15 @@ function dbObtenerClientes() {
     }));
 }
 
+function dbGuardarCliente(cliente) {
+    return abrirBaseDatosDinner().then((db) => new Promise((resolve, reject) => {
+        if (!db.objectStoreNames.contains('clients')) return reject(new Error('No existe el almacén de clientes'));
+        const peticion = db.transaction('clients', 'readwrite').objectStore('clients').put(cliente);
+        peticion.onsuccess = () => resolve(peticion.result);
+        peticion.onerror = () => reject(peticion.error);
+    }));
+}
+
 // ---------------------------------------------------------------------------
 // Selector de imagen: por link o por archivo de la PC (igual que el logo)
 // ---------------------------------------------------------------------------
