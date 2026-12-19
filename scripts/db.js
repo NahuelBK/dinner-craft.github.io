@@ -68,6 +68,9 @@ function normalizarItemDinner(item) {
             .filter(s => s && s.id !== undefined && Number(s.cantidad) > 0)
             .map(s => ({ id: s.id, cantidad: Number(s.cantidad) }))
         : [];
+    copia.padreId = (copia.padreId !== undefined && copia.padreId !== null && copia.padreId !== '')
+        ? Number(copia.padreId)
+        : null;
     return copia;
 }
 
@@ -125,6 +128,21 @@ function dbObtenerVentas() {
         peticion.onsuccess = () => resolve(peticion.result || []);
         peticion.onerror = () => reject(peticion.error);
     }));
+}
+
+// Precio efectivo: si el ítem no tiene precio propio, hereda el del padre (recursivo).
+function precioEfectivoDinner(item, items) {
+    let actual = item;
+    const visitados = new Set();
+    while (actual) {
+        if (actual.precio !== null && actual.precio !== undefined && actual.precio !== '') {
+            return Number(actual.precio);
+        }
+        if (!actual.padreId || visitados.has(actual.id)) return null;
+        visitados.add(actual.id);
+        actual = (items || []).find(i => i.id === actual.padreId);
+    }
+    return null;
 }
 
 function avisarCambioDinner() {
