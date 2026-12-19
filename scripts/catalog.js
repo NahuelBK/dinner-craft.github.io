@@ -167,10 +167,6 @@ function abrirModalCrearItem() {
             <label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Stock Inicial:</label>
             <input type="number" id="popupItemStock" value="0" style="${ESTILO_INPUT_MODAL}">
         </div>
-        <div style="display: flex; align-items: center; gap: 8px;">
-            <input type="checkbox" id="popupItemCatalogado" checked style="width: 18px; height: 18px; cursor: pointer;">
-            <label for="popupItemCatalogado" style="font-size: 0.9rem; color: var(--color-text); cursor: pointer;">Mostrar en Catálogo</label>
-        </div>
         <div style="margin-top: 16px;">
             <label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Productos asociados que se van con la venta:</label>
             ${construirSelectorAsociados(itemsCatalogoCache, [])}
@@ -188,7 +184,7 @@ function abrirModalCrearItem() {
             nombre,
             precio: precioVal !== '' ? parseFloat(precioVal) : null,
             stock,
-            catalogado: document.getElementById('popupItemCatalogado').checked,
+            catalogado: true,
             asociados: leerSelectorAsociados(document.getElementById('modal-item-custom')),
             fechaCreacion: new Date().toISOString()
         }).then(cargarCatalogo);
