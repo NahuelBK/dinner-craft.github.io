@@ -20,8 +20,11 @@
 - [x] Catálogo: imagen al crear y editar (link o PC).
 - [x] Ticket: cliente seleccionable + su dirección, y estado de pago (Efectivo, Transferencia, Fiado; si no, "pago pendiente").
 - [x] Compuestos sin stock propio: su disponibilidad sale sólo de sus asociados (interpretación aplicada, revisar).
+- [x] Emparentado: item con `padreId`; si no tiene precio propio hereda el del padre (recursivo) y se resuelve al momento del ticket.
+- [x] Pedidos: segundo toque en un producto resta del ticket; en 0 sale. Menú contextual deshabilitado en las tarjetas.
 
 ## Pendiente
+- [ ] Mitad y mitad: elegir dos pizzas, tomar el precio más alto y registrarlo en el ticket/venta como "mitad X mitad Y". FALTA DEFINIR: cómo descuenta stock (¿los asociados de ambas completos, la mitad de cada uno, o nada?).
 - [ ] Número de pedido en el ticket (no confirmado).
 - [ ] "Venta de a uno salvo bebidas" (no confirmado cómo aplicarlo).
 - [ ] Impresora: verificar si es térmica 58mm.
