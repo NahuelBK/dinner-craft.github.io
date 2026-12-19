@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
 let todosItemsPedidos = [];
 let clientesPedidos = [];
 let clienteSeleccionadoId = null;
-let metodoPagoSeleccionado = '';
+let metodoPagoSeleccionado = 'Efectivo';
 let carrito = [];
 let ticketActual = null;
 
@@ -126,7 +126,6 @@ function renderizarPedidos() {
                                 ${clientesPedidos.map(c => `<option value="${c.id}" ${c.id === clienteSeleccionadoId ? 'selected' : ''}>${c.nombre}</option>`).join('')}
                             </select>
                             <select data-select="pago" style="flex: 1; min-width: 130px; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card-bg); color: var(--color-text); font-size: 0.85rem;">
-                                <option value="">Pago pendiente</option>
                                 ${['Efectivo', 'Transferencia', 'Fiado'].map(m => `<option value="${m}" ${m === metodoPagoSeleccionado ? 'selected' : ''}>${m}</option>`).join('')}
                             </select>
                         </div>
@@ -158,7 +157,7 @@ function renderizarPedidos() {
                         <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; margin-top: 3px;"><span>Total</span><span>${formatearMoneda(totalTicket)}</span></div>
                         <div style="font-style: italic; font-size: 9px; margin-top: 7px;">Este documento no tiene valor fiscal.</div>
                         <div style="border-top: 1px dashed #000; margin: 7px 0;"></div>
-                        <div style="font-size: 10px;">Estado de pago: ${pagoTicket || 'pago pendiente'}</div>
+                        <div style="font-size: 10px;">Estado de pago: ${(!pagoTicket || pagoTicket === 'Fiado') ? 'pago pendiente' : pagoTicket}</div>
                         <div style="font-weight: 700; font-size: 11px;">Total a pagar: ${formatearMoneda(totalTicket)}</div>
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px;">
@@ -315,7 +314,7 @@ async function cobrarPedido() {
     };
     carrito = [];
     clienteSeleccionadoId = null;
-    metodoPagoSeleccionado = '';
+    metodoPagoSeleccionado = 'Efectivo';
     await cargarDatosPedidos();
 
     if (faltantes.length > 0) {
