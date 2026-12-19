@@ -217,7 +217,7 @@ function renderizarPedidos() {
         if (!boton) return;
         const accion = boton.dataset.accion;
         const id = Number(boton.dataset.id);
-        if (accion === 'agregar') alternarItemEnCarrito(id);
+        if (accion === 'agregar') agregarAlCarrito(id);
         else if (accion === 'sacar') { carrito = carrito.filter(l => l.id !== id); renderizarPedidos(); }
         else if (accion === 'cobrar') cobrarPedido();
         else if (accion === 'vaciar') { carrito = []; renderizarPedidos(); }
@@ -228,7 +228,10 @@ function renderizarPedidos() {
     };
 
     contenido.oncontextmenu = (evento) => {
-        if (evento.target.closest('button[data-accion="agregar"]')) evento.preventDefault();
+        const boton = evento.target.closest('button[data-accion="agregar"]');
+        if (!boton) return;
+        evento.preventDefault();
+        quitarDelCarrito(Number(boton.dataset.id));
     };
 
     contenido.onchange = (evento) => {
@@ -314,30 +317,37 @@ async function guardarClienteTemporal() {
     await cargarDatosPedidos();
 }
 
-function alternarItemEnCarrito(id) {
+function agregarAlCarrito(id) {
     const item = todosItemsPedidos.find(i => i.id === id);
     if (!item) return;
     const linea = carrito.find(l => l.id === id);
+    const cantidadDeseada = (linea ? linea.cantidad : 0) + 1;
 
-    // Segundo toque: resta; en 0 sale del ticket.
-    if (linea) {
-        linea.cantidad -= 1;
-        if (linea.cantidad <= 0) carrito = carrito.filter(l => l.id !== id);
-        renderizarPedidos();
-        return;
-    }
-
-    const faltan = faltantesDeItem(item, 1);
     if (precioEfectivoDinner(item, todosItemsPedidos) === null) {
         mostrarAviso(`"${item.nombre}" no tiene precio: ponelo en el producto o en su padre.`, 'No se puede vender');
         return;
     }
+
+    const faltan = faltantesDeItem(item, cantidadDeseada);
     if (faltan.length > 0) {
         mostrarAviso(`Falta materia prima para "${item.nombre}":\n${faltan.map(f => `- ${f}`).join('\n')}\n\nReponé en Inventario.`, 'No se puede vender');
         return;
     }
 
-    carrito.push({ id: item.id, nombre: item.nombre, cantidad: 1 });
+    if (linea) {
+        linea.cantidad += 1;
+    } else {
+        carrito.push({ id: item.id, nombre: item.nombre, cantidad: 1 });
+    }
+    renderizarPedidos();
+}
+
+// Click derecho: resta uno; en 0 sale del ticket.
+function quitarDelCarrito(id) {
+    const linea = carrito.find(l => l.id === id);
+    if (!linea) return;
+    linea.cantidad -= 1;
+    if (linea.cantidad <= 0) carrito = carrito.filter(l => l.id !== id);
     renderizarPedidos();
 }
 
