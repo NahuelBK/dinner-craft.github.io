@@ -40,7 +40,7 @@ function renderizarRegistro(ventas = []) {
             const detalleAsociados = asociados.length > 0
                 ? `<div style="font-size: 0.75rem; opacity: 0.8;">🧩 ${asociados.map(a => `${a.nombre} ×${a.cantidad}${a.faltante > 0 ? ` (faltó ${a.faltante})` : ''}`).join(', ')}</div>`
                 : '';
-            const pago = (!venta.pago || venta.pago === 'Fiado' || venta.pago === 'pendiente') ? 'pago pendiente' : venta.pago;
+            const pago = (!venta.pago || venta.pago === 'Fiado' || venta.pago === 'pendiente') ? 'Pago pendiente' : venta.pago;
             filas += `
                 <tr style="border-bottom: 1px solid var(--color-border);">
                     <td style="padding: 10px;">${venta.id}</td>
