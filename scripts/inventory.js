@@ -95,7 +95,8 @@ function renderizarInventario(items = [], ventas = []) {
                     </div>
 
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                        <button data-accion="reponer" data-id="${item.id}" style="flex: 1; padding: 10px; background: #e0f2fe; color: #0284c7; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600;">+ Reponer</button>
+                        <button data-accion="editar" data-id="${item.id}" style="flex: 1; padding: 10px; background: var(--color-primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600;">Editar</button>
+                        <button data-accion="reponer" data-id="${item.id}" style="padding: 10px 12px; background: #e0f2fe; color: #0284c7; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600;">+ Reponer</button>
                         <button data-accion="eliminar" data-id="${item.id}" style="padding: 10px 12px; background: #fee2e2; color: #dc2626; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem;" title="Eliminar">🗑️</button>
                     </div>
                 </div>
@@ -137,7 +138,8 @@ function renderizarInventario(items = [], ventas = []) {
         if (!boton) return;
         const id = Number(boton.dataset.id);
         const accion = boton.dataset.accion;
-        if (accion === 'reponer') reponerStock(id);
+        if (accion === 'editar') abrirModalEditarItemInventario(id);
+        else if (accion === 'reponer') reponerStock(id);
         else if (accion === 'eliminar') eliminarItemInventario(id);
     };
 }
@@ -186,6 +188,10 @@ function abrirModalNuevoItemInventario() {
                 <label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Stock Inicial:</label>
                 <input type="number" id="invNuevoStock" value="0" style="width: 100%; padding: 10px; border: 1px solid var(--color-border); border-radius: 6px; background: #fff; color: #333;">
             </div>
+            <div style="margin-bottom: 16px;">
+                <label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Imagen (link o desde la PC):</label>
+                ${construirSelectorImagen('invNuevo', null)}
+            </div>
             <div style="margin-bottom: 20px; display: flex; align-items: center; gap: 8px;">
                 <input type="checkbox" id="invNuevoCatalogado" checked style="width: 18px; height: 18px; cursor: pointer;">
                 <label for="invNuevoCatalogado" style="font-size: 0.9rem; color: var(--color-text); cursor: pointer;">Mostrar también en Catálogo</label>
@@ -197,6 +203,7 @@ function abrirModalNuevoItemInventario() {
         </div>
     `;
     document.body.appendChild(capa);
+    conectarSelectorImagen(capa, 'invNuevo');
 
     document.getElementById('invNuevoNombre').focus();
     document.getElementById('invNuevoCancelar').onclick = () => capa.remove();
@@ -209,9 +216,67 @@ function abrirModalNuevoItemInventario() {
             precio: null,
             stock: parseInt(document.getElementById('invNuevoStock').value, 10) || 0,
             catalogado: document.getElementById('invNuevoCatalogado').checked,
+            imagen: leerSelectorImagen(capa, 'invNuevo'),
             asociados: [],
             fechaCreacion: new Date().toISOString()
         }).then(() => {
+            capa.remove();
+            cargarInventario();
+        });
+    };
+}
+
+// ---------------------------------------------------------------------------
+// Editar ítem
+// ---------------------------------------------------------------------------
+function abrirModalEditarItemInventario(itemId) {
+    const item = itemsInventarioCache.find(i => i.id === itemId);
+    if (!item) return;
+
+    const existente = document.getElementById('modal-editar-item-inventario');
+    if (existente) existente.remove();
+
+    const capa = document.createElement('div');
+    capa.id = 'modal-editar-item-inventario';
+    capa.style.cssText = "position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 2000; overflow-y: auto; padding: 20px;";
+    capa.innerHTML = `
+        <div style="background: var(--color-card-bg, #fff); color: var(--color-text, #333); padding: 28px; border-radius: 12px; width: 420px; max-height: 90vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.2); border: 1px solid var(--color-border, #ccc);">
+            <h3 style="margin-top: 0; margin-bottom: 20px; font-size: 1.2rem; color: var(--color-text);">Editar Ítem</h3>
+            <div style="margin-bottom: 16px;">
+                <label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Nombre:</label>
+                <input type="text" id="invEditarNombre" value="${item.nombre || ''}" style="width: 100%; padding: 10px; border: 1px solid var(--color-border); border-radius: 6px; background: #fff; color: #333;">
+            </div>
+            <div style="margin-bottom: 16px;">
+                <label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Stock:</label>
+                <input type="number" id="invEditarStock" value="${item.stock || 0}" style="width: 100%; padding: 10px; border: 1px solid var(--color-border); border-radius: 6px; background: #fff; color: #333;">
+            </div>
+            <div style="margin-bottom: 16px;">
+                <label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Imagen (link o desde la PC):</label>
+                ${construirSelectorImagen('invEditar', item.imagen || null)}
+            </div>
+            <div style="margin-bottom: 20px; display: flex; align-items: center; gap: 8px;">
+                <input type="checkbox" id="invEditarCatalogado" ${item.catalogado ? 'checked' : ''} style="width: 18px; height: 18px; cursor: pointer;">
+                <label for="invEditarCatalogado" style="font-size: 0.9rem; color: var(--color-text); cursor: pointer;">Mostrar también en Catálogo</label>
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" id="invEditarCancelar" style="padding: 10px 18px; background: #e5e7eb; color: #333; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;">Cancelar</button>
+                <button type="button" id="invEditarGuardar" style="padding: 10px 18px; background: var(--color-primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">Guardar Cambios</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(capa);
+    conectarSelectorImagen(capa, 'invEditar');
+
+    document.getElementById('invEditarCancelar').onclick = () => capa.remove();
+    capa.onclick = (evento) => { if (evento.target === capa) capa.remove(); };
+    document.getElementById('invEditarGuardar').onclick = () => {
+        const nombre = document.getElementById('invEditarNombre').value.trim();
+        if (!nombre) return mostrarAviso('El nombre no puede quedar vacío.');
+        item.nombre = nombre;
+        item.stock = parseInt(document.getElementById('invEditarStock').value, 10) || 0;
+        item.imagen = leerSelectorImagen(capa, 'invEditar');
+        item.catalogado = document.getElementById('invEditarCatalogado').checked;
+        dbGuardarItem(item).then(() => {
             capa.remove();
             cargarInventario();
         });
