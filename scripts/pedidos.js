@@ -346,14 +346,22 @@ function precioDeLinea(linea) {
 // Los productos compuestos (con asociados) no llevan stock propio: dependen de sus componentes.
 function faltantesDeItem(item, cantidadDeseada) {
     const faltan = [];
-    if (!esItemCompuesto(item, todosItemsPedidos) && item.stock < cantidadDeseada) {
-        faltan.push(`${item.nombre} (hay ${item.stock})`);
+    if (!esItemCompuesto(item, todosItemsPedidos)) {
+        if (item.modoStock === 'fluctuante') {
+            if (!item.disponible) faltan.push(`${item.nombre} (sin stock)`);
+        } else if (item.stock < cantidadDeseada) {
+            faltan.push(`${item.nombre} (hay ${item.stock})`);
+        }
     }
     for (const sub of ingredientesDeCadena(item, todosItemsPedidos)) {
         if (sub.cantidad <= 0) continue;
         const extra = todosItemsPedidos.find(i => i.id === sub.id);
         if (!extra) {
             faltan.push('un producto asociado que ya no existe');
+            continue;
+        }
+        if (extra.modoStock === 'fluctuante') {
+            if (!extra.disponible) faltan.push(`${extra.nombre} (sin stock)`);
             continue;
         }
         const necesario = sub.cantidad * cantidadDeseada;
@@ -393,16 +401,25 @@ async function cobrarPedido() {
 
         // Los compuestos no tienen stock propio: sólo se consume la cadena de ingredientes.
         if (!esItemCompuesto(item, todosItemsPedidos)) {
-            const vendidas = Math.min(item.stock, linea.cantidad);
-            if (vendidas < linea.cantidad) faltantes.push(`${item.nombre}: faltaron ${linea.cantidad - vendidas}`);
-            item.stock -= vendidas;
-            await dbGuardarItem(item, false);
+            if (item.modoStock === 'fluctuante') {
+                if (!item.disponible) faltantes.push(`${item.nombre}: sin stock`);
+            } else {
+                const vendidas = Math.min(item.stock, linea.cantidad);
+                if (vendidas < linea.cantidad) faltantes.push(`${item.nombre}: faltaron ${linea.cantidad - vendidas}`);
+                item.stock -= vendidas;
+                await dbGuardarItem(item, false);
+            }
         }
 
         const asociadosVendidos = [];
         for (const sub of ingredientesDeCadena(item, todosItemsPedidos)) {
             const extra = todosItemsPedidos.find(i => i.id === sub.id);
             if (!extra) continue;
+            if (extra.modoStock === 'fluctuante') {
+                // Sin número: se registra como marca y el tilde se maneja a mano.
+                asociadosVendidos.push({ id: extra.id, nombre: extra.nombre, fluctuante: true, disponible: extra.disponible });
+                continue;
+            }
             const necesario = sub.cantidad * linea.cantidad;
             const consumir = Math.min(extra.stock, necesario);
             const faltante = necesario - consumir;
