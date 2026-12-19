@@ -134,9 +134,9 @@ function renderizarPedidos() {
     html += `
                 </div>
                 <div style="flex: 2 1 320px; min-width: 280px;">
-                    ${!ticketActual ? `
-                        <div style="background: var(--color-card-bg); border: 1px solid var(--color-border); border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 6px 16px rgba(0,0,0,0.06);">
-                            <h3 style="margin: 0 0 12px 0; font-size: 0.95rem; color: var(--color-text);">Datos del pedido</h3>
+                    <div style="background: var(--color-card-bg); border: 1px solid var(--color-border); border-radius: 12px; padding: 16px; box-shadow: 0 6px 16px rgba(0,0,0,0.06);">
+                        <h3 style="margin: 0 0 12px 0; font-size: 0.95rem; color: var(--color-text);">Datos del pedido</h3>
+                        ${!ticketActual ? `
                             <div style="display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
                                 <select data-select="cliente" style="flex: 1; min-width: 130px; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card-bg); color: var(--color-text); font-size: 0.85rem;">
                                     <option value="">Sin cliente</option>
@@ -157,7 +157,7 @@ function renderizarPedidos() {
                             ` : `
                                 <div style="display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;">
                                     <input type="text" id="tempNombre" placeholder="Nombre del cliente" value="${clienteTemporalNombre}" style="flex: 1; min-width: 120px; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card-bg); color: var(--color-text); font-size: 0.85rem;">
-                                    <input type="text" id="tempNumero" placeholder="Número / celular" value="${clienteTemporalNumero}" style="flex: 1; min-width: 120px; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card-bg); color: var(--color-text); font-size: 0.85rem;">
+                                    <input type="text" id="tempNumero" placeholder="+549..." maxlength="25" value="${clienteTemporalNumero}" style="flex: 1; min-width: 120px; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card-bg); color: var(--color-text); font-size: 0.85rem;">
                                 </div>
                             `}
                             <div style="display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;">
@@ -168,8 +168,7 @@ function renderizarPedidos() {
                             ` : `
                                 <button data-accion="guardar-cliente-temporal" id="btn-guardar-cliente-temporal" style="display: ${(clienteTemporalNombre.trim() || clienteTemporalNumero.trim()) ? 'inline-block' : 'none'}; padding: 8px 10px; background: var(--color-primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.78rem; font-weight: 600;">Guardar cliente</button>
                             `}
-                        </div>
-                    ` : ''}
+                        ` : ''}
                     <div id="ticket-imprimible" style="background: #ffffff; color: #000000; border-radius: 4px; padding: 10px 8px; box-shadow: 0 6px 16px rgba(0,0,0,0.25); width: 58mm; max-width: 100%; margin: 0 auto; font-family: Arial, Helvetica, sans-serif; font-size: 11px;">
                         <div style="text-align: center; margin-bottom: 6px;">
                             ${logoNegocio
@@ -204,6 +203,7 @@ function renderizarPedidos() {
                                <button data-accion="nuevo" style="padding: 10px 12px; background: var(--color-border); color: var(--color-text); border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600;">Nuevo pedido</button>`
                             : `<button data-accion="cobrar" style="flex: 1; padding: 10px; background: var(--color-primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600;">Cobrar pedido</button>
                                <button data-accion="vaciar" style="padding: 10px 12px; background: #fee2e2; color: #dc2626; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600;">Vaciar</button>`}
+                    </div>
                     </div>
                 </div>
             </div>
@@ -257,7 +257,12 @@ function renderizarPedidos() {
             clienteTemporalNombre = objetivo.value;
             actualizarBotonClienteTemporal();
         } else if (objetivo.id === 'tempNumero') {
-            clienteTemporalNumero = objetivo.value;
+            let valor = objetivo.value;
+            const tieneSignoMas = valor.startsWith('+');
+            valor = valor.replace(/[^0-9\-]/g, '');
+            if (tieneSignoMas) valor = '+' + valor;
+            objetivo.value = valor;
+            clienteTemporalNumero = valor;
             actualizarBotonClienteTemporal();
         }
     };
