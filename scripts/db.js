@@ -6,6 +6,7 @@
 const DINNER_DB_NAME = 'DinnerCraftDB';
 const DINNER_DB_STORE = 'inventory';
 const DINNER_DB_SALES = 'sales';
+const DINNER_DB_GASTOS = 'gastos';
 const DINNER_DB_CHANNEL = 'dinnercraft-items';
 
 let dinnerDB = null;
@@ -23,7 +24,8 @@ function abrirBaseDatosDinner() {
             dbTemp.close();
 
             const necesitaUpgrade = !dbTemp.objectStoreNames.contains(DINNER_DB_STORE)
-                || !dbTemp.objectStoreNames.contains(DINNER_DB_SALES);
+                || !dbTemp.objectStoreNames.contains(DINNER_DB_SALES)
+                || !dbTemp.objectStoreNames.contains(DINNER_DB_GASTOS);
             const nuevaVersion = necesitaUpgrade ? versionActual + 1 : versionActual;
 
             const peticion = indexedDB.open(DINNER_DB_NAME, nuevaVersion);
@@ -34,6 +36,9 @@ function abrirBaseDatosDinner() {
                 }
                 if (!db.objectStoreNames.contains(DINNER_DB_SALES)) {
                     db.createObjectStore(DINNER_DB_SALES, { keyPath: 'id', autoIncrement: true });
+                }
+                if (!db.objectStoreNames.contains(DINNER_DB_GASTOS)) {
+                    db.createObjectStore(DINNER_DB_GASTOS, { keyPath: 'id', autoIncrement: true });
                 }
             };
             peticion.onsuccess = (e) => {
@@ -128,6 +133,64 @@ function dbObtenerVentas() {
     return abrirBaseDatosDinner().then((db) => new Promise((resolve, reject) => {
         const peticion = db.transaction(DINNER_DB_SALES, 'readonly').objectStore(DINNER_DB_SALES).getAll();
         peticion.onsuccess = () => resolve(peticion.result || []);
+        peticion.onerror = () => reject(peticion.error);
+    }));
+}
+
+function dbEliminarVenta(id) {
+    return abrirBaseDatosDinner().then((db) => new Promise((resolve, reject) => {
+        const peticion = db.transaction(DINNER_DB_SALES, 'readwrite').objectStore(DINNER_DB_SALES).delete(id);
+        peticion.onsuccess = () => resolve();
+        peticion.onerror = () => reject(peticion.error);
+    }));
+}
+
+// desde/hasta son fechas (inclusive); null = sin límite de ese lado.
+function dbEliminarVentasPorRango(desde, hasta) {
+    return Promise.all([dbObtenerVentas(), abrirBaseDatosDinner()]).then(([ventas, db]) => new Promise((resolve, reject) => {
+        const seleccionadas = ventas.filter((venta) => {
+            if (!venta.fecha) return false;
+            const fecha = new Date(venta.fecha);
+            if (desde && fecha < desde) return false;
+            if (hasta && fecha > hasta) return false;
+            return true;
+        });
+        const transaccion = db.transaction(DINNER_DB_SALES, 'readwrite');
+        const almacen = transaccion.objectStore(DINNER_DB_SALES);
+        seleccionadas.forEach((venta) => almacen.delete(venta.id));
+        transaccion.oncomplete = () => resolve(seleccionadas.length);
+        transaccion.onerror = () => reject(transaccion.error);
+    }));
+}
+
+function dbEliminarTodasLasVentas() {
+    return abrirBaseDatosDinner().then((db) => new Promise((resolve, reject) => {
+        const peticion = db.transaction(DINNER_DB_SALES, 'readwrite').objectStore(DINNER_DB_SALES).clear();
+        peticion.onsuccess = () => resolve();
+        peticion.onerror = () => reject(peticion.error);
+    }));
+}
+
+function dbObtenerGastos() {
+    return abrirBaseDatosDinner().then((db) => new Promise((resolve, reject) => {
+        const peticion = db.transaction(DINNER_DB_GASTOS, 'readonly').objectStore(DINNER_DB_GASTOS).getAll();
+        peticion.onsuccess = () => resolve(peticion.result || []);
+        peticion.onerror = () => reject(peticion.error);
+    }));
+}
+
+function dbRegistrarGasto(gasto) {
+    return abrirBaseDatosDinner().then((db) => new Promise((resolve, reject) => {
+        const peticion = db.transaction(DINNER_DB_GASTOS, 'readwrite').objectStore(DINNER_DB_GASTOS).add(gasto);
+        peticion.onsuccess = () => resolve(peticion.result);
+        peticion.onerror = () => reject(peticion.error);
+    }));
+}
+
+function dbEliminarGasto(id) {
+    return abrirBaseDatosDinner().then((db) => new Promise((resolve, reject) => {
+        const peticion = db.transaction(DINNER_DB_GASTOS, 'readwrite').objectStore(DINNER_DB_GASTOS).delete(id);
+        peticion.onsuccess = () => resolve();
         peticion.onerror = () => reject(peticion.error);
     }));
 }
