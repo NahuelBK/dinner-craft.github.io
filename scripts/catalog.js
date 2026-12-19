@@ -5,9 +5,28 @@
 // ============================================================================
 
 document.addEventListener('DOMContentLoaded', () => {
+    inyectarEstilosTooltipCatalogo();
     cargarCatalogo();
     escucharCambiosDinner(() => cargarCatalogo());
 });
+
+function inyectarEstilosTooltipCatalogo() {
+    if (document.getElementById('estilos-tooltip-catalogo')) return;
+    const estilo = document.createElement('style');
+    estilo.id = 'estilos-tooltip-catalogo';
+    estilo.textContent = `
+        .nombre-tooltip { position: relative; display: inline-block; cursor: help; }
+        .nombre-tooltip .globo-tooltip {
+            display: none; position: absolute; left: 0; top: 105%; z-index: 60;
+            background: var(--color-card-bg); color: var(--color-text);
+            border: 1px solid var(--color-border); border-radius: 8px;
+            padding: 8px 10px; font-size: 0.78rem; font-weight: 400;
+            max-width: 260px; box-shadow: 0 8px 20px rgba(0,0,0,0.25); white-space: normal;
+        }
+        .nombre-tooltip:hover .globo-tooltip { display: block; }
+    `;
+    document.head.appendChild(estilo);
+}
 
 let itemsCatalogoCache = [];
 
@@ -61,7 +80,10 @@ function renderizarCatalogo(items = []) {
                                 ? `<img src="${item.imagen}" alt="${item.nombre}" style="width: 100%; height: 100%; object-fit: cover;">`
                                 : (item.nombre ? item.nombre.charAt(0).toUpperCase() : 'P')}
                         </div>
-                        <h4 title="${asociadosTexto}" style="margin: 0 0 10px 0; font-size: 1.1rem; color: var(--color-text); font-weight: 600;">${item.nombre}</h4>
+                        <div class="nombre-tooltip" style="margin: 0 0 10px 0;">
+                            <h4 style="margin: 0; font-size: 1.1rem; color: var(--color-text); font-weight: 600;">${item.nombre}</h4>
+                            ${asociadosTexto ? `<div class="globo-tooltip">${asociadosTexto}</div>` : ''}
+                        </div>
                         <p style="margin: 6px 0; font-size: 0.9rem; color: var(--color-text); opacity: 0.85;">💰 Precio: ${precioMostrar}</p>
                         <p style="margin: 6px 0; font-size: 0.85rem; ${asociadosTexto ? 'color: var(--color-primary);' : 'color: var(--color-text); opacity: 0.6;'}">🧩 Asociados: ${asociadosTexto || 'ninguno'}</p>
                     </div>
