@@ -61,7 +61,7 @@ function renderizarCatalogo(items = []) {
                                 ? `<img src="${item.imagen}" alt="${item.nombre}" style="width: 100%; height: 100%; object-fit: cover;">`
                                 : (item.nombre ? item.nombre.charAt(0).toUpperCase() : 'P')}
                         </div>
-                        <h4 style="margin: 0 0 10px 0; font-size: 1.1rem; color: var(--color-text); font-weight: 600;">${item.nombre}</h4>
+                        <h4 title="${asociadosTexto}" style="margin: 0 0 10px 0; font-size: 1.1rem; color: var(--color-text); font-weight: 600;">${item.nombre}</h4>
                         <p style="margin: 6px 0; font-size: 0.9rem; color: var(--color-text); opacity: 0.85;">💰 Precio: ${precioMostrar}</p>
                         <p style="margin: 6px 0; font-size: 0.85rem; ${asociadosTexto ? 'color: var(--color-primary);' : 'color: var(--color-text); opacity: 0.6;'}">🧩 Asociados: ${asociadosTexto || 'ninguno'}</p>
                     </div>
