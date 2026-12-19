@@ -16,6 +16,8 @@ let clienteSeleccionadoId = null;
 let metodoPagoSeleccionado = 'Efectivo';
 let direccionElegida = '';
 let direccionTemporal = '';
+let clienteTemporalNombre = '';
+let clienteTemporalNumero = '';
 let carrito = [];
 let ticketActual = null;
 
@@ -132,29 +134,40 @@ function renderizarPedidos() {
                 </div>
                 <div style="flex: 2 1 320px; min-width: 280px;">
                     ${!ticketActual ? `
-                        <div style="display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
-                            <select data-select="cliente" style="flex: 1; min-width: 130px; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card-bg); color: var(--color-text); font-size: 0.85rem;">
-                                <option value="">Sin cliente</option>
-                                ${clientesPedidos.map(c => `<option value="${c.id}" ${c.id === clienteSeleccionadoId ? 'selected' : ''}>${c.nombre}</option>`).join('')}
-                            </select>
-                            <select data-select="pago" style="flex: 1; min-width: 130px; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card-bg); color: var(--color-text); font-size: 0.85rem;">
-                                ${['Efectivo', 'Transferencia', 'Fiado'].map(m => `<option value="${m}" ${m === metodoPagoSeleccionado ? 'selected' : ''}>${m}</option>`).join('')}
-                            </select>
-                        </div>
-                        ${clienteActual ? `
-                            <div style="display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;">
-                                <select data-select="direccion" style="flex: 1; min-width: 140px; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card-bg); color: var(--color-text); font-size: 0.85rem;">
-                                    ${opcionesDirecciones.length === 0
-                                        ? `<option value="">Sin direcciones guardadas</option>`
-                                        : opcionesDirecciones.map(d => `<option value="${d}" ${d === direccionElegida ? 'selected' : ''}>${d}</option>`).join('')}
+                        <div style="background: var(--color-card-bg); border: 1px solid var(--color-border); border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 6px 16px rgba(0,0,0,0.06);">
+                            <h3 style="margin: 0 0 12px 0; font-size: 0.95rem; color: var(--color-text);">Datos del pedido</h3>
+                            <div style="display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
+                                <select data-select="cliente" style="flex: 1; min-width: 130px; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card-bg); color: var(--color-text); font-size: 0.85rem;">
+                                    <option value="">Sin cliente</option>
+                                    ${clientesPedidos.map(c => `<option value="${c.id}" ${c.id === clienteSeleccionadoId ? 'selected' : ''}>${c.nombre}</option>`).join('')}
+                                </select>
+                                <select data-select="pago" style="flex: 1; min-width: 130px; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card-bg); color: var(--color-text); font-size: 0.85rem;">
+                                    ${['Efectivo', 'Transferencia', 'Fiado'].map(m => `<option value="${m}" ${m === metodoPagoSeleccionado ? 'selected' : ''}>${m}</option>`).join('')}
                                 </select>
                             </div>
-                            <div style="display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap;">
+                            ${clienteActual ? `
+                                <div style="display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;">
+                                    <select data-select="direccion" style="flex: 1; min-width: 140px; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card-bg); color: var(--color-text); font-size: 0.85rem;">
+                                        ${opcionesDirecciones.length === 0
+                                            ? `<option value="">Sin direcciones guardadas</option>`
+                                            : opcionesDirecciones.map(d => `<option value="${d}" ${d === direccionElegida ? 'selected' : ''}>${d}</option>`).join('')}
+                                    </select>
+                                </div>
+                            ` : `
+                                <div style="display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;">
+                                    <input type="text" id="tempNombre" placeholder="Nombre del cliente" value="${clienteTemporalNombre}" style="flex: 1; min-width: 120px; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card-bg); color: var(--color-text); font-size: 0.85rem;">
+                                    <input type="text" id="tempNumero" placeholder="Número / celular" value="${clienteTemporalNumero}" style="flex: 1; min-width: 120px; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card-bg); color: var(--color-text); font-size: 0.85rem;">
+                                </div>
+                            `}
+                            <div style="display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;">
                                 <input type="text" data-input="direccion-temporal" placeholder="Dirección temporal (no se guarda)" value="${direccionTemporal}" style="flex: 1; min-width: 130px; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-card-bg); color: var(--color-text); font-size: 0.85rem;">
-                                <button data-accion="guardar-ocasional" style="padding: 8px 10px; background: var(--color-border); color: var(--color-text); border: none; border-radius: 6px; cursor: pointer; font-size: 0.78rem; font-weight: 600;">Guardar en ocasionales</button>
-                                <button data-accion="guardar-habitual" style="padding: 8px 10px; background: var(--color-border); color: var(--color-text); border: none; border-radius: 6px; cursor: pointer; font-size: 0.78rem; font-weight: 600;">Guardar en habitual</button>
                             </div>
-                        ` : ''}
+                            ${clienteActual ? `
+                                <button data-accion="guardar-ocasional" style="padding: 8px 10px; background: var(--color-border); color: var(--color-text); border: none; border-radius: 6px; cursor: pointer; font-size: 0.78rem; font-weight: 600;">Guardar dirección en ocasionales</button>
+                            ` : `
+                                <button data-accion="guardar-cliente-temporal" id="btn-guardar-cliente-temporal" style="display: ${(clienteTemporalNombre.trim() || clienteTemporalNumero.trim()) ? 'inline-block' : 'none'}; padding: 8px 10px; background: var(--color-primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.78rem; font-weight: 600;">Guardar cliente</button>
+                            `}
+                        </div>
                     ` : ''}
                     <div id="ticket-imprimible" style="background: #ffffff; color: #000000; border-radius: 4px; padding: 10px 8px; box-shadow: 0 6px 16px rgba(0,0,0,0.25); width: 58mm; max-width: 100%; margin: 0 auto; font-family: Arial, Helvetica, sans-serif; font-size: 11px;">
                         <div style="text-align: center; margin-bottom: 6px;">
@@ -164,10 +177,8 @@ function renderizarPedidos() {
                             <div style="font-weight: 700; font-size: 17px;">${nombreNegocio}</div>
                         </div>
                         <div style="text-align: center; font-size: 10px;">${formatearFechaTicket(fechaTicket)}</div>
-                        ${clienteTicket ? `
-                            <div style="text-align: center; font-size: 10px; margin-top: 2px;">Cliente: ${clienteTicket.nombre}</div>
-                            <div id="linea-direccion-ticket" style="text-align: center; font-size: 10px;">${direccionTicket}</div>
-                        ` : ''}
+                        ${clienteTicket ? `<div style="text-align: center; font-size: 10px; margin-top: 2px;">Cliente: ${clienteTicket.nombre}</div>` : ''}
+                        <div id="linea-direccion-ticket" style="text-align: center; font-size: 10px;">${direccionTicket}</div>
                         <div style="border-top: 1px dashed #000; margin: 7px 0;"></div>
                         ${lineasTicket.length === 0
                             ? `<p style="margin: 0; font-style: italic; font-size: 10px; text-align: center;">El ticket está vacío.</p>`
@@ -211,8 +222,8 @@ function renderizarPedidos() {
         else if (accion === 'vaciar') { carrito = []; renderizarPedidos(); }
         else if (accion === 'imprimir') window.print();
         else if (accion === 'nuevo') { ticketActual = null; renderizarPedidos(); }
-        else if (accion === 'guardar-ocasional') guardarDireccionTemporal('ocasionales');
-        else if (accion === 'guardar-habitual') guardarDireccionTemporal('habitual');
+        else if (accion === 'guardar-ocasional') guardarDireccionTemporal();
+        else if (accion === 'guardar-cliente-temporal') guardarClienteTemporal();
     };
 
     contenido.onchange = (evento) => {
@@ -232,27 +243,64 @@ function renderizarPedidos() {
     };
 
     contenido.oninput = (evento) => {
-        if (!evento.target.dataset || evento.target.dataset.input !== 'direccion-temporal') return;
-        direccionTemporal = evento.target.value;
-        const linea = document.getElementById('linea-direccion-ticket');
-        if (linea) linea.textContent = direccionTemporal.trim() || direccionElegida;
+        const objetivo = evento.target;
+        if (objetivo.dataset.input === 'direccion-temporal') {
+            direccionTemporal = objetivo.value;
+            const linea = document.getElementById('linea-direccion-ticket');
+            if (linea) linea.textContent = direccionTemporal.trim() || direccionElegida;
+        } else if (objetivo.id === 'tempNombre') {
+            clienteTemporalNombre = objetivo.value;
+            actualizarBotonClienteTemporal();
+        } else if (objetivo.id === 'tempNumero') {
+            clienteTemporalNumero = objetivo.value;
+            actualizarBotonClienteTemporal();
+        }
     };
 }
 
-async function guardarDireccionTemporal(destino) {
+function actualizarBotonClienteTemporal() {
+    const boton = document.getElementById('btn-guardar-cliente-temporal');
+    if (!boton) return;
+    const hayDatos = clienteTemporalNombre.trim() !== '' || clienteTemporalNumero.trim() !== '';
+    boton.style.display = hayDatos ? 'inline-block' : 'none';
+}
+
+async function guardarDireccionTemporal() {
     const cliente = clientesPedidos.find(c => c.id === clienteSeleccionadoId);
     const texto = direccionTemporal.trim();
     if (!cliente) return mostrarAviso('Elegí un cliente primero.');
     if (!texto) return mostrarAviso('Escribí una dirección temporal para guardarla.');
-    if (destino === 'ocasionales') {
-        if (!Array.isArray(cliente.direccionesOcasionales)) cliente.direccionesOcasionales = [];
-        if (!cliente.direccionesOcasionales.includes(texto)) cliente.direccionesOcasionales.push(texto);
-    } else {
-        cliente.direccionHabitual = texto;
-    }
+    if (!Array.isArray(cliente.direccionesOcasionales)) cliente.direccionesOcasionales = [];
+    if (!cliente.direccionesOcasionales.includes(texto)) cliente.direccionesOcasionales.push(texto);
     await dbGuardarCliente(cliente);
     direccionElegida = texto;
     direccionTemporal = '';
+    await cargarDatosPedidos();
+}
+
+// Crea un cliente rápido desde Pedidos: con nombre o número (si no hay nombre,
+// se usa el número) y la dirección temporal si hay. Después se edita en Clientes.
+async function guardarClienteTemporal() {
+    const nombre = clienteTemporalNombre.trim();
+    const numero = clienteTemporalNumero.trim();
+    if (!nombre && !numero) return;
+    const direccion = direccionTemporal.trim();
+    const nuevo = {
+        nombre: nombre || numero,
+        número: numero,
+        direccionHabitual: direccion,
+        direccionesOcasionales: [],
+        historialPedidos: [],
+        pedidosFiados: [],
+        favorito: false,
+        fechaCreacion: new Date().toISOString()
+    };
+    const id = await dbGuardarCliente(nuevo);
+    clienteSeleccionadoId = id;
+    direccionElegida = direccion;
+    direccionTemporal = '';
+    clienteTemporalNombre = '';
+    clienteTemporalNumero = '';
     await cargarDatosPedidos();
 }
 
@@ -379,6 +427,8 @@ async function cobrarPedido() {
     metodoPagoSeleccionado = 'Efectivo';
     direccionElegida = '';
     direccionTemporal = '';
+    clienteTemporalNombre = '';
+    clienteTemporalNumero = '';
     await cargarDatosPedidos();
 
     if (faltantes.length > 0) {
