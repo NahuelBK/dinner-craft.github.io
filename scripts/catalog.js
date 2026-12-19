@@ -38,8 +38,11 @@ function renderizarCatalogo(items = []) {
     } else {
         html += `<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px;">`;
         itemsCatalogo.forEach(item => {
-            const precioMostrar = item.precio !== null && item.precio !== undefined && item.precio !== ''
-                ? `$${Number(item.precio).toFixed(2)}`
+            const precioPropio = item.precio !== null && item.precio !== undefined && item.precio !== '';
+            const precioCalculado = precioEfectivoDinner(item, items);
+            const padre = item.padreId ? items.find(i => i.id === item.padreId) : null;
+            const precioMostrar = precioCalculado !== null
+                ? `$${Number(precioCalculado).toFixed(2)}${!precioPropio && padre ? ` (heredado de ${padre.nombre})` : ''}`
                 : 'Sin precio';
             const asociadosTexto = (item.asociados || [])
                 .map(s => `${nombrePorId[s.id] || '?'} ×${s.cantidad}`)
@@ -164,6 +167,13 @@ function abrirModalCrearItem() {
             <input type="number" id="popupItemPrecio" step="0.01" placeholder="Ej: 10.50" style="${ESTILO_INPUT_MODAL}">
         </div>
         <div style="margin-bottom: 16px;">
+            <label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Pertenece a (opcional):</label>
+            <select id="popupItemPadre" style="${ESTILO_INPUT_MODAL}">
+                <option value="">Sin padre</option>
+                ${itemsCatalogoCache.map(i => `<option value="${i.id}">${i.nombre}</option>`).join('')}
+            </select>
+        </div>
+        <div style="margin-bottom: 16px;">
             <label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Imagen (link o desde la PC):</label>
             ${construirSelectorImagen('productoNuevo', null)}
         </div>
@@ -180,9 +190,11 @@ function abrirModalCrearItem() {
         }
         const capa = document.getElementById('modal-item-custom');
         const precioVal = document.getElementById('popupItemPrecio').value.trim();
+        const padreVal = document.getElementById('popupItemPadre').value;
         dbGuardarItem({
             nombre,
             precio: precioVal !== '' ? parseFloat(precioVal) : null,
+            padreId: padreVal !== '' ? Number(padreVal) : null,
             stock: 0,
             catalogado: true,
             imagen: leerSelectorImagen(capa, 'productoNuevo'),
@@ -211,6 +223,13 @@ function abrirModalEditar(id) {
             <label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Precio ($):</label>
             <input type="number" id="popupEditarPrecio" step="0.01" value="${item.precio !== null && item.precio !== undefined ? item.precio : ''}" style="${ESTILO_INPUT_MODAL}">
         </div>
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Pertenece a (opcional):</label>
+            <select id="popupEditarPadre" style="${ESTILO_INPUT_MODAL}">
+                <option value="">Sin padre</option>
+                ${itemsCatalogoCache.filter(i => i.id !== item.id).map(i => `<option value="${i.id}" ${i.id === item.padreId ? 'selected' : ''}>${i.nombre}</option>`).join('')}
+            </select>
+        </div>
         <div style="margin-bottom: 8px;">
             <label style="display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--color-text);">Imagen (link o desde la PC):</label>
             ${construirSelectorImagen('productoEditar', item.imagen || null)}
@@ -224,8 +243,10 @@ function abrirModalEditar(id) {
         }
         const capa = document.getElementById('modal-editar-item');
         const precioVal = document.getElementById('popupEditarPrecio').value.trim();
+        const padreVal = document.getElementById('popupEditarPadre').value;
         item.nombre = nombre;
         item.precio = precioVal !== '' ? parseFloat(precioVal) : null;
+        item.padreId = padreVal !== '' ? Number(padreVal) : null;
         item.imagen = leerSelectorImagen(capa, 'productoEditar');
         dbGuardarItem(item).then(cargarCatalogo);
         return true;
