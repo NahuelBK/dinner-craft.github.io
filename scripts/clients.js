@@ -128,7 +128,12 @@ async function renderizarListaClientes() {
 
                         <div style="background: rgba(0,0,0,0.02); padding: 12px; border-radius: 8px; margin-bottom: 16px; font-size: 0.85rem; color: var(--color-text);">
                             <p style="margin: 0 0 6px 0;"><strong>Habitual:</strong> 📍 ${dirHabitual}</p>
-                            <p style="margin: 0 0 6px 0;"><strong>Ocasionales:</strong> ${cliente.direccionesOcasionales && cliente.direccionesOcasionales.length > 0 ? cliente.direccionesOcasionales.length : 'Ninguna'}</p>
+                            <p style="margin: 0 0 4px 0;"><strong>Ocasionales:</strong></p>
+                            <div style="max-height: 78px; overflow-y: auto; margin-bottom: 6px; padding-right: 4px; font-size: 0.82rem;">
+                                ${Array.isArray(cliente.direccionesOcasionales) && cliente.direccionesOcasionales.length > 0
+                                    ? cliente.direccionesOcasionales.map(d => `<div style="padding: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">• ${d}</div>`).join('')
+                                    : `<div style="opacity: 0.7;">Ninguna</div>`}
+                            </div>
                             <p style="margin: 0;"><strong>Fiados pendientes:</strong> <span style="color: ${cantidadFiados > 0 ? '#dc2626' : 'inherit'}; font-weight: ${cantidadFiados > 0 ? 'bold' : 'normal'};">${cantidadFiados}</span></p>
                         </div>
                     </div>
